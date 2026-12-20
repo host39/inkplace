@@ -1,0 +1,1 @@
+Give the home lab a lightweight, auditable office hub with a Google Docs-like browsing experience. The value is one entry point for files from different places and trustworthy clients, not writing document, spreadsheet and slide engines from scratch. Reuse existing components only after evaluating trust, performance and workload.
