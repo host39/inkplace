@@ -23,7 +23,8 @@ The document server ([ADR-007](./007-editor-and-clients.md)) opens files on the 
 The editor is large, third-party code that opens untrusted documents. It gets one document at a time and nothing else.
 
 - It has an **origin of its own** (`BROWSER_EDITOR_PORT`, `BROWSER_EDITOR_URL`), so the browser keeps it from the session and the key. Inkspace refuses to start when it shares the address of the web app.
-- Its `Content-Security-Policy` lets it load only its own files and connect to nothing else. Only the web app can show it in a frame.
+- Its `Content-Security-Policy` lets it load only its own files and connect to nothing else. Only the web app can show it in a frame, in a sandbox without windows, forms or navigation of the page around it.
+- The operator closes the last way out: `frame-src` in the policy of the [web app](../deployment-container.md#web-app) keeps the frame from leaving for another address with a document in it.
 - The web app and the editor talk through one message channel. Only the web app loads, seals and saves.
 - It asks for a process of its own, so a document that crashes the editor leaves the web app running.
 

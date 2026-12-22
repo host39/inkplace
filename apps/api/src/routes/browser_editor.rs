@@ -17,8 +17,9 @@ use crate::config::BrowserEditorConfig;
 const PAGE: &str = "/";
 const SCRIPT: &str = "/host.js";
 
-/// The page may load nothing from elsewhere and send nothing anywhere, whatever a document or the
-/// editor tries. The editor compiles WebAssembly and has inline scripts and styles.
+/// The page may load nothing from elsewhere and connect to nothing, whatever a document or the
+/// editor tries. That it does not leave for another address is up to `frame-src` of the web app
+/// (`docs/deployment-container.md`). The editor compiles WebAssembly and has inline scripts and styles.
 const POLICY: &str = "default-src 'self' blob: data: 'unsafe-inline' 'unsafe-eval'; \
                       base-uri 'none'; form-action 'none'; object-src 'none'";
 

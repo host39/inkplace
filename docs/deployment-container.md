@@ -104,4 +104,4 @@ make wasm
 PUBLIC_API_URL=https://api.example.com pnpm --filter @inkspace/web build
 ```
 
-Serve `apps/web/dist` from a static host with a fallback to `index.html` for client-side routes. Use HTTPS. The editor runs in a frame from `EDITOR_PUBLIC_URL`, so a `Content-Security-Policy` needs that origin in `frame-src` and `form-action`. For encrypted documents, add the origin of `BROWSER_EDITOR_URL` to `frame-src` and `'wasm-unsafe-eval'` to `script-src`. Add the web origin (`https://app.example.com`) to the API's `CORS_ALLOWED_ORIGINS`.
+Serve `apps/web/dist` from a static host with a fallback to `index.html` for client-side routes. Use HTTPS. The editor runs in a frame from `EDITOR_PUBLIC_URL`, so a `Content-Security-Policy` needs that origin in `frame-src` and `form-action`. For encrypted documents, **set `frame-src`** to the origins of both editors, so that a harmful document cannot send the frame of the editor elsewhere, and add `'wasm-unsafe-eval'` to `script-src`. Add the web origin (`https://app.example.com`) to the API's `CORS_ALLOWED_ORIGINS`.
