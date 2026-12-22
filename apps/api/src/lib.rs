@@ -1,0 +1,98 @@
+//! HTTP adapter: builds the axum apps from their dependencies.
+//!
+//! The server gets its dependencies from [`helpers::bootstrap::ApiContext::create`].
+//! Route handlers never wire services themselves.
+
+pub mod config;
+pub mod helpers;
+pub mod routes;
+
+use std::sync::Arc;
+
+use axum::Router;
+use axum::middleware::from_fn;
+use inkspace_core::{ConnectionService, EditService, LibraryService};
+use inkspace_database::DbPool;
+use inkspace_editor::WopiEditor;
+use inkspace_middleware::{
+    CorsOptions, cors, not_found, request_id, request_logger, security_headers,
+};
+use rsauth::RsAuth;
+
+pub use crate::config::{AppConfig, AppState};
+use crate::routes::wopi::WopiState;
+
+pub struct AppDependencies {
+    pub config: AppConfig,
+    pub db: DbPool,
+    pub auth: RsAuth,
+    pub library: Arc<LibraryService>,
+    pub connections: Arc<ConnectionService>,
+    pub edits: Arc<EditService>,
+    /// `None` without an editor. Then nothing answers under `/wopi`.
+    pub editor: Option<Arc<WopiEditor>>,
+}
+
+pub struct Apps {
+    /// For people.
+    pub api: Router,
+    /// For the editor, on a port of its own that only the editor reaches.
+    pub wopi: Option<Router>,
+}
+
+pub fn create_apps(dependencies: AppDependencies) -> Apps {
+    let AppDependencies {
+        config,
+        db,
+        auth,
+        library,
+        connections,
+        edits,
+        editor,
+    } = dependencies;
+
+    let wopi = editor.map(|editor| {
+        let state = WopiState {
+            edits: Arc::clone(&edits),
+            editor,
+            app_origin: config.app_url.origin().ascii_serialization().into(),
+        };
+        let router = routes::wopi::router().fallback(not_found);
+        router
+            .layer(from_fn(request_logger))
+            .layer(from_fn(request_id))
+            .layer(from_fn(security_headers))
+            .with_state(state)
+    });
+
+    let cors_options = CorsOptions {
+        allow_localhost: config.environment.is_local(),
+        allowed_origins: config.cors_allowed_origins.clone(),
+    };
+    let state = AppState {
+        config: Arc::new(config),
+        db,
+        library,
+        connections,
+        edits,
+    };
+    let (router, openapi) = routes::router(&auth).split_for_parts();
+    #[cfg(feature = "docs")]
+    let router = if state.config.environment.is_local() {
+        router.merge(routes::docs::router(openapi))
+    } else {
+        router
+    };
+    #[cfg(not(feature = "docs"))]
+    drop(openapi);
+
+    // `layer` wraps everything added before it, so the last layer is the outermost.
+    let api = router
+        .fallback(not_found)
+        .layer(cors(cors_options))
+        .layer(from_fn(request_logger))
+        .layer(from_fn(request_id))
+        .layer(from_fn(security_headers))
+        .with_state(state);
+    Apps { api, wopi }
+}

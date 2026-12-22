@@ -1,0 +1,51 @@
+//! Route modules. Each exposes `router()` with its OpenAPI-documented handlers; mount it here.
+
+pub mod connections;
+#[cfg(feature = "docs")]
+pub mod docs;
+pub mod documents;
+pub mod edits;
+pub mod health;
+pub mod wopi;
+
+use axum::middleware::from_fn;
+use inkspace_contracts::ErrorResponse;
+use inkspace_middleware::deadline;
+use rsauth::RsAuth;
+use utoipa::OpenApi;
+use utoipa_axum::router::OpenApiRouter;
+
+use crate::config::AppState;
+
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "Inkspace API",
+        version = "0.0.0",
+        description = "Documents, spreadsheets and presentations from every place they live in."
+    ),
+    tags(
+        (name = "documents", description = "Sources and the documents in them"),
+        (name = "connections", description = "Accounts on Nextcloud and OxiCloud servers"),
+        (name = "edits", description = "Documents that are open in the editor"),
+        (name = "health", description = "Liveness and readiness checks")
+    ),
+    components(schemas(ErrorResponse))
+)]
+pub struct ApiDoc;
+
+/// Every documented route, collected into one router plus the OpenAPI document.
+pub fn router(auth: &RsAuth) -> OpenApiRouter<AppState> {
+    let routes = documents::router()
+        .merge(connections::router())
+        .merge(edits::router())
+        .layer(from_fn(deadline))
+        // Transfers limit how long a client may be silent instead.
+        .merge(documents::transfers())
+        .route_layer(auth.guard());
+    let accounts = auth.router().layer(from_fn(deadline));
+    // utoipa fills `info.license` from the workspace `license` in Cargo.toml.
+    OpenApiRouter::with_openapi(ApiDoc::openapi())
+        .merge(health::router().layer(from_fn(deadline)))
+        .nest("/api", accounts.merge(routes))
+}

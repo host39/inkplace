@@ -1,0 +1,22 @@
+meta {
+  name: 02-01 WOPI Is Not Public
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/wopi/files/00000000-0000-0000-0000-000000000000?access_token=none
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq NOT_FOUND
+}
+
+docs {
+  **Endpoint:** GET /wopi/files/{id}
+
+  **This test verifies:** the endpoints of the document server do not answer on the public port.
+}

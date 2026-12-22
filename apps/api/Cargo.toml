@@ -1,0 +1,57 @@
+[package]
+name = "inkspace-api"
+description = "axum HTTP server with OpenAPI routes and the WOPI endpoints of the editor."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+default = ["docs"]
+# The OpenAPI document and Swagger UI routes for local development. The container image is built
+# without it, so a deployed server carries neither the routes nor the Swagger UI assets.
+docs = ["dep:utoipa-swagger-ui"]
+
+[dependencies]
+async-trait = { workspace = true }
+axum = { workspace = true }
+base64 = { workspace = true }
+futures-util = { workspace = true }
+getrandom = { workspace = true }
+hyper = { workspace = true, features = ["http1", "server"] }
+hyper-util = { workspace = true, features = ["http1", "service", "tokio"] }
+inkspace-cloud = { workspace = true }
+inkspace-contracts = { workspace = true }
+inkspace-core = { workspace = true }
+inkspace-database = { workspace = true }
+inkspace-editor = { workspace = true }
+inkspace-logger = { workspace = true }
+inkspace-middleware = { workspace = true }
+inkspace-security = { workspace = true }
+inkspace-storage = { workspace = true }
+jiff = { workspace = true }
+percent-encoding = { workspace = true }
+rsauth = { workspace = true, features = ["axum", "opaque", "password", "postgres"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+utoipa = { workspace = true }
+utoipa-axum = { workspace = true }
+utoipa-swagger-ui = { workspace = true, optional = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+http-body-util = { workspace = true }
+inkspace-core = { workspace = true, features = ["testing"] }
+rsauth = { workspace = true, features = ["testing"] }
+tempfile = { workspace = true }
+tower = { workspace = true, features = ["util"] }
+wiremock = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<d:multistatus xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
+  <d:response>
+    <d:href>/remote.php/dav/files/ann%20lee/</d:href>
+    <d:propstat>
+      <d:prop><d:resourcetype><d:collection/></d:resourcetype><d:getetag>&quot;aa&quot;</d:getetag><d:getlastmodified>Mon, 22 Dec 2025 00:00:00 GMT</d:getlastmodified><oc:permissions>RGDNVCK</oc:permissions><nc:mount-type></nc:mount-type></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+    <d:propstat>
+      <d:prop><d:getcontentlength/><nc:lock-owner-displayname/></d:prop>
+      <d:status>HTTP/1.1 404 Not Found</d:status>
+    </d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/remote.php/dav/files/ann%20lee/Work%20%26%20more/</d:href>
+    <d:propstat>
+      <d:prop><d:resourcetype><d:collection/></d:resourcetype><d:getetag>&quot;bb&quot;</d:getetag><oc:permissions>RGDNVCK</oc:permissions></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/remote.php/dav/files/ann%20lee/plan%20%c3%bc.docx</d:href>
+    <d:propstat>
+      <d:prop><d:resourcetype/><d:getetag>&quot;5f2a&quot;</d:getetag><d:getlastmodified>Mon, 22 Dec 2025 00:00:00 GMT</d:getlastmodified><d:getcontentlength>1234</d:getcontentlength><oc:permissions>RGDNVW</oc:permissions><nc:mount-type></nc:mount-type><nc:lock-owner-displayname>Bo</nc:lock-owner-displayname></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/remote.php/dav/files/ann%20lee/team/view.xlsx</d:href>
+    <d:propstat>
+      <d:prop><d:resourcetype/><d:getetag>&quot;cc&quot;</d:getetag><d:getlastmodified>Mon, 22 Dec 2025 00:00:00 GMT</d:getlastmodified><d:getcontentlength>5</d:getcontentlength><oc:permissions>SMG</oc:permissions><nc:mount-type>external</nc:mount-type></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/remote.php/dav/files/ann%20lee/a/../../secret.docx</d:href>
+    <d:propstat>
+      <d:prop><d:resourcetype/><d:getetag>&quot;dd&quot;</d:getetag></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+</d:multistatus>

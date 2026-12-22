@@ -1,0 +1,28 @@
+[package]
+name = "inkspace-security"
+description = "Sealing of stored credentials and the HTTP client for other servers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+aes-gcm = { workspace = true, features = ["zeroize"] }
+base64 = { workspace = true }
+getrandom = { workspace = true }
+inkspace-core = { workspace = true }
+reqwest = { workspace = true }
+rustls = { workspace = true }
+rustls-native-certs = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+rcgen = { workspace = true }
+tokio = { workspace = true, features = ["io-util"] }
+tokio-rustls = { workspace = true }
+
+[lints]
+workspace = true

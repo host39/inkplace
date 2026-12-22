@@ -1,0 +1,71 @@
+-- Accounts on other servers that people connected.
+CREATE TABLE connections (
+  created_at   timestamptz NOT NULL,
+  id           uuid        PRIMARY KEY,
+  user_id      uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  -- The id of the server in the sources file.
+  server_id    text        NOT NULL,
+  account_id   text        NOT NULL,
+  account_name text        NOT NULL,
+  -- Sealed for this row and this person.
+  credential   bytea       NOT NULL,
+  CONSTRAINT connections_account_key UNIQUE (user_id, server_id, account_id)
+);
+
+-- Documents that are or were open in the editor.
+CREATE TABLE edits (
+  touched_at             timestamptz NOT NULL,
+  closed_at              timestamptz,
+  source_lock_expires_at timestamptz,
+  editor_lock_expires_at timestamptz,
+  unsaved_since          timestamptz,
+  version                bigint      NOT NULL,
+  base_size              bigint,
+  unsaved_size           bigint,
+  id                     uuid        PRIMARY KEY,
+  -- Whose file it is, or NULL in a folder that several people share.
+  owner_id               uuid        REFERENCES auth.users (id) ON DELETE CASCADE,
+  -- Who opened or saved it last.
+  user_id                uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  -- The file in the spool folder with the changes that wait.
+  unsaved_id             uuid,
+  source                 text        NOT NULL,
+  path                   text        NOT NULL,
+  seen_revision          text        NOT NULL,
+  base_revision          text,
+  base_sha256            bytea,
+  source_lock            text,
+  editor_lock            text,
+  unsaved_sha256         bytea,
+  unsaved_reason         text,
+  saved_as_source        text,
+  saved_as_path          text,
+  CONSTRAINT edits_base_check CHECK (num_nulls(base_revision, base_sha256, base_size) IN (0, 3)),
+  CONSTRAINT edits_source_lock_check CHECK (num_nulls(source_lock, source_lock_expires_at) IN (0, 2)),
+  CONSTRAINT edits_editor_lock_check CHECK (num_nulls(editor_lock, editor_lock_expires_at) IN (0, 2)),
+  CONSTRAINT edits_unsaved_check CHECK (
+    num_nulls(unsaved_id, unsaved_size, unsaved_sha256, unsaved_reason, unsaved_since) IN (0, 5)
+  ),
+  CONSTRAINT edits_unsaved_reason_check CHECK (
+    unsaved_reason IN ('unavailable', 'changed', 'missing', 'locked', 'refused')
+  ),
+  CONSTRAINT edits_saved_as_check CHECK (num_nulls(saved_as_source, saved_as_path) IN (0, 2))
+);
+
+-- A file is open at most once. The hash keeps long paths within the size of an index entry.
+CREATE UNIQUE INDEX edits_open_key ON edits (owner_id, source, md5(path)) NULLS NOT DISTINCT
+WHERE closed_at IS NULL;
+
+CREATE INDEX edits_user_id_idx ON edits (user_id, touched_at);
+
+-- What the token of an editor window allows.
+CREATE TABLE edit_grants (
+  expires_at timestamptz NOT NULL,
+  edit_id    uuid        NOT NULL REFERENCES edits (id) ON DELETE CASCADE,
+  user_id    uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  can_write  boolean     NOT NULL,
+  -- SHA-256 of the token.
+  token_hash bytea       PRIMARY KEY
+);
+
+CREATE INDEX edit_grants_edit_id_idx ON edit_grants (edit_id);
