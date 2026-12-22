@@ -1,6 +1,6 @@
 ## The product
 
-Inkplace is a lightweight self-hosted workspace for finding and editing documents, spreadsheets and presentations. The experience should be as convenient as starting from the Google Docs or Sheets home screen but with the owner's own storage and trusted clients. It is not a plan to write a new office editor from scratch.
+Inkspace is a lightweight self-hosted workspace for finding and editing documents, spreadsheets and presentations. The experience should be as convenient as starting from the Google Docs or Sheets home screen but with the owner's own storage and trusted clients. It is not a plan to write a new office editor from scratch.
 
 ## Find and open work
 
@@ -20,7 +20,7 @@ Inkplace is a lightweight self-hosted workspace for finding and editing document
 
 ### Additional project details
 
-- Deliver trusted phone and desktop clients that can sign into the home-lab server, browse its sources and open/edit documents. Evaluate adapting a suitable existing mobile/desktop client rather than a rewrite. Support self-signed home-lab certs through explicit trust rather than bypassing verification. Inkplace is the chosen name; verify product boundaries, source provenance and resource use in the initial research.
+- Deliver trusted phone and desktop clients that can sign into the home-lab server, browse its sources and open/edit documents. Evaluate adapting a suitable existing mobile/desktop client rather than a rewrite. Support self-signed home-lab certs through explicit trust rather than bypassing verification. Inkspace is the chosen name; verify product boundaries, source provenance and resource use in the initial research.
 
 ## What to validate
 

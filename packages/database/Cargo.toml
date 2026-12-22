@@ -1,0 +1,31 @@
+[package]
+name = "inkspace-database"
+description = "Postgres client, migrations, seed, and sqlx repository implementations."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait = { workspace = true }
+inkspace-core = { workspace = true }
+inkspace-logger = { workspace = true }
+rsauth = { workspace = true, features = ["migrate"] }
+sqlx = { workspace = true, features = [
+  "chrono",
+  "json",
+  "macros",
+  "migrate",
+  "postgres",
+  "runtime-tokio",
+  "tls-rustls-ring-webpki",
+  "uuid",
+] }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true, features = ["v4"] }
+
+[lints]
+workspace = true

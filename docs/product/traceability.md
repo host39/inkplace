@@ -4,13 +4,13 @@ Maps each requirement in [requirements.md](requirements.md) to the issue that de
 
 ## Existing Implementation
 
-The repository has no application code yet: only agent instructions and [ADR-001](../adr/001-nextcloud-and-oxicloud-in-place-editing.md). No requirement is met by existing behavior. Template alignment (Rust workspace, RSAuth sign-in, checks) comes from #1.
+The backend covers finding, opening, editing and saving documents in My files, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)). The web app has no screens for them yet, so the rows below that name a list, a grid or a dialog are met only by the API.
 
 ## Decisions That Narrow the Requirements
 
-- [ADR-001](../adr/001-nextcloud-and-oxicloud-in-place-editing.md) (#10): Inkplace is the WOPI host for every file it edits and reaches each source over WebDAV with the person's own credential, behind one `Source` port. The editor never talks to a source directly, so a save always lands in the original file.
-- Owner decisions of 2026-12-19, recorded in ADR-001: OxiCloud joins Nextcloud as a source; no "Open in Inkplace" entry inside Nextcloud; no public share links for now, only files in the person's own account; sources sign in with app passwords and OAuth2.
-- The editor and client base is not chosen yet. EuroOffice, OnlyOffice components and GenOffice stay candidates until #3 recommends one.
+- [ADR-006](../adr/006-nextcloud-and-oxicloud-in-place-editing.md) (#10): Inkspace is the WOPI host for every file it edits and reaches each source over WebDAV with the person's own credential, behind one `Source` port. The editor never talks to a source directly, so a save always lands in the original file.
+- Owner decisions of 2026-12-19, recorded in ADR-006: OxiCloud joins Nextcloud as a source; no "Open in Inkspace" entry inside Nextcloud; no public share links for now, only files in the person's own account; sources sign in with app passwords and OAuth2.
+- [ADR-007](../adr/007-editor-and-clients.md) (#3): Euro-Office is the tested editor, connected over WOPI so another one can replace it. Clients are Tauri shells around the web app.
 - Before 1.0.0 there is no backward compatibility: no migration paths or legacy fallbacks are planned for any of the items below.
 
 ## Find and Open Work
@@ -26,14 +26,14 @@ The repository has no application code yet: only agent instructions and [ADR-001
 | Other possible sources | Deferred: each new source gets its own issue on the `Source` port |
 | Clear list or grid, open in an appropriate editor | #4 (list and grid), #5 (editor per document type) |
 | Person can tell where the source file lives | #4 acceptance criteria, #11 (Nextcloud path), #13 |
-| Never silently copy while appearing to edit the original | ADR-001, #5, #12, #13 |
+| Never silently copy while appearing to edit the original | ADR-006, #5, #12, #13 |
 | Edit in the browser with an existing editor and verify where the save went | #5, #12, #13 |
 | Unavailable source or view-only item shown without disrupting other sources | #11 (unreachable server, view-only file), #12, #13 |
-| No promises about editor or integration capabilities before they are verified | #3 (editor research), ADR-001 (source research); each build issue's tests |
+| No promises about editor or integration capabilities before they are verified | #3 (editor research), ADR-006 (source research); each build issue's tests |
 | Rust browsing server with document, spreadsheet and presentation entry points | #4 |
 | `office`, `docs`, `sheets`, `slides` hostnames | #4, as optional deployment choices; the names are placeholders |
-| Vetted document server integrated in the manner of Nextcloud's editor integration | #3 (choice), #5 (integration, WOPI per ADR-001) |
-| Compare EuroOffice, OnlyOffice components and GenOffice, including AI integration | #3; any AI feature is deferred until #3 picks a base |
+| Vetted document server integrated in the manner of Nextcloud's editor integration | #3 (choice), #5 (integration, WOPI per ADR-006) |
+| Compare EuroOffice, OnlyOffice components and GenOffice, including AI integration | #3, answered in ADR-007; AI features are deferred |
 
 ## Trusted Clients and Sensible Resource Use
 
@@ -45,7 +45,7 @@ The repository has no application code yet: only agent instructions and [ADR-001
 | Deliberately trusted self-signed certificate, verification never disabled | Clients: #6, #7, #8. Server to source: #11, #13 |
 | No external hosted identity or storage required to see self-hosted files | #4 (RSAuth on the home-lab server), #6, #7, #8 |
 | Evaluate editors and clients for trust, footprint, compatibility and integration | #3 |
-| Verify product boundaries, source provenance and resource use in the initial research | #3 (editors and clients), ADR-001 (Nextcloud and OxiCloud provenance) |
+| Verify product boundaries, source provenance and resource use in the initial research | #3 (editors and clients), ADR-006 (Nextcloud and OxiCloud provenance) |
 
 ## What to Validate
 

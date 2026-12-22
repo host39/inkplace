@@ -1,0 +1,26 @@
+[package]
+name = "inkspace-storage"
+description = "Documents on the local disk: files people keep on the service, folders of the server, and content on its way."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait = { workspace = true }
+cap-std = { workspace = true }
+futures-util = { workspace = true }
+inkspace-core = { workspace = true }
+rustix = { workspace = true }
+sha2 = { workspace = true }
+tokio = { workspace = true, features = ["fs", "io-util", "rt"] }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true, features = ["v4"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

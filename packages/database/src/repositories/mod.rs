@@ -1,0 +1,13 @@
+//! `sqlx` implementations of the repository traits (ports) defined in `inkspace-core`.
+//!
+//! One module per aggregate, re-exported here. Map driver errors with
+//! `DomainError::internal("database.<area>.<operation>.failed", error)`.
+
+mod sqlx_connection_repository;
+mod sqlx_edit_repository;
+#[cfg(test)]
+mod testing;
+mod time;
+
+pub use crate::repositories::sqlx_connection_repository::SqlxConnectionRepository;
+pub use crate::repositories::sqlx_edit_repository::SqlxEditRepository;
