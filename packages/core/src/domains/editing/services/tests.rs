@@ -593,3 +593,39 @@ async fn a_restart_loses_nothing() {
     assert_eq!(world.spool.len(), 1);
     assert_eq!(world.load(&window).await, "two");
 }
+
+#[tokio::test]
+async fn a_late_save_does_not_overwrite_what_only_another_window_has_seen() {
+    let world = World::new().await;
+    let first = world.start().await;
+    world.close(&first).await;
+    world.cloud.put(PLAN, "theirs");
+    let second = world.start_view().await;
+    assert_eq!(world.load(&second).await, "theirs");
+
+    assert_eq!(
+        world.put(&first, "ours").await,
+        PutResult::Conflict(UnsavedReason::Changed)
+    );
+    assert_eq!(world.cloud.text(PLAN).as_deref(), Some("theirs"));
+    assert_eq!(world.load(&second).await, "ours", "nothing is lost");
+}
+
+#[tokio::test]
+async fn a_late_save_works_after_another_window_loaded_the_same_content() {
+    let world = World::new().await;
+    world.cloud.state().locks_change_revision = false;
+    let first = world.start().await;
+    world.close(&first).await;
+    let second = world.start_view().await;
+    world
+        .service
+        .file_info(&second.caller, &second.grant)
+        .await
+        .expect("info");
+    world.load(&second).await;
+
+    let saved = world.put(&first, "two").await;
+    assert!(matches!(saved, PutResult::Saved { .. }), "{saved:?}");
+    assert_eq!(world.cloud.text(PLAN).as_deref(), Some("two"));
+}

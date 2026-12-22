@@ -40,8 +40,9 @@ pub fn router(auth: &RsAuth) -> OpenApiRouter<AppState> {
         .merge(connections::router())
         .merge(edits::router())
         .layer(from_fn(deadline))
-        // Transfers limit how long a client may be silent instead.
+        // Transfers limit how long the other side may be silent instead.
         .merge(documents::transfers())
+        .merge(edits::transfers())
         .route_layer(auth.guard());
     let accounts = auth.router().layer(from_fn(deadline));
     // utoipa fills `info.license` from the workspace `license` in Cargo.toml.

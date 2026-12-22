@@ -4,9 +4,9 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use futures_util::TryStreamExt;
 use inkspace_core::{
-    ByteStream, CloudServer, Credential, CredentialSource, DocumentFilter, DocumentPath,
-    DomainError, DomainResult, Entry, Locking, OpenFile, RemoteAccount, Replace, ServerKind,
-    Source, SourceInfo, error,
+    ByteStream, CloudServer, CredentialSource, DocumentFilter, DocumentPath, DomainError,
+    DomainResult, Entry, Locking, OpenFile, RemoteAccount, Replace, ServerKind, Source, SourceInfo,
+    error,
 };
 use reqwest::header::{CONTENT_LENGTH, CONTENT_TYPE, IF_MATCH, IF_NONE_MATCH};
 use reqwest::{Body, Client, Method, RequestBuilder, Response, StatusCode};
@@ -63,23 +63,13 @@ impl CloudSource {
             if response.status() != StatusCode::UNAUTHORIZED {
                 return Ok(response);
             }
-            credential = match self.renew(&credential, may_renew).await? {
-                Some(credential) => credential,
-                None => return Err(error::sign_in_expired(&self.server.name)),
+            let renewed = if may_renew {
+                self.credentials.renew(&credential).await?
+            } else {
+                None
             };
+            credential = renewed.ok_or_else(|| error::sign_in_expired(&self.server.name))?;
             may_renew = false;
-        }
-    }
-
-    async fn renew(
-        &self,
-        rejected: &Credential,
-        may_renew: bool,
-    ) -> DomainResult<Option<Credential>> {
-        if may_renew {
-            self.credentials.renew(rejected).await
-        } else {
-            Ok(None)
         }
     }
 
@@ -201,6 +191,10 @@ impl Source for CloudSource {
         replace: Replace,
         lock: Option<&str>,
     ) -> DomainResult<Entry> {
+        // Nextcloud takes an empty `If-Match` for none at all and would replace anything.
+        if matches!(&replace, Replace::Revision(revision) if revision.is_empty()) {
+            return Err(error::changed(path));
+        }
         // The content can be sent only once, so an expired sign-in has to show before that.
         self.propfind(&path.parent(), "0").await?;
         let credential = self.credentials.current().await?;
@@ -218,7 +212,14 @@ impl Source for CloudSource {
         }
         let response = send(&self.server.name, sign(request, &credential)).await?;
         match (response.status(), replace) {
-            (status, _) if status.is_success() => self.stat(path).await,
+            (status, _) if status.is_success() => {
+                let mut entry = self.stat(path).await?;
+                // The file may have changed since. What counts is the revision of this content.
+                if let Some(revision) = header(&response, "etag") {
+                    entry.revision = revision;
+                }
+                Ok(entry)
+            }
             (StatusCode::PRECONDITION_FAILED, Replace::Never) => Err(error::exists(path)),
             (StatusCode::PRECONDITION_FAILED, Replace::Revision(_)) => Err(error::changed(path)),
             (StatusCode::LOCKED, _) => Err(error::locked(path)),

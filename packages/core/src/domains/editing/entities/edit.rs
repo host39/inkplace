@@ -50,7 +50,8 @@ pub struct SourceLock {
     pub expires_at: SystemTime,
 }
 
-/// The lock the editor holds on the document while someone has it open.
+/// The lock the editor holds on the document while someone has it open. It stays here after it ran
+/// out or was given back, because it names the window that knows [`Edit::base`].
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EditorLock {
     pub id: String,
@@ -127,6 +128,36 @@ impl Edit {
         });
     }
 
+    /// Ends the lock. The editor may still send its last save.
+    pub fn end_editor_lock(&mut self) {
+        if let Some(lock) = &mut self.editor_lock {
+            lock.expires_at = SystemTime::now();
+        }
+    }
+
+    /// Records what a window loaded, unless the editor already works on something.
+    pub fn loaded(&mut self, base: Base) {
+        if self.is_live() && self.base.is_some() {
+            return;
+        }
+        let is_known = self
+            .base
+            .as_ref()
+            .is_some_and(|known| known.sha256 == base.sha256);
+        if !self.is_live() && !is_known {
+            // The window that had the lock has not seen this.
+            self.editor_lock = None;
+        }
+        self.base = Some(base);
+    }
+
+    /// Whether [`Edit::base`] is what the window with this lock works on.
+    pub fn is_base_of(&self, lock: &str) -> bool {
+        self.editor_lock
+            .as_ref()
+            .is_some_and(|last| last.id == lock)
+    }
+
     pub fn set_source_lock(&mut self, token: String) {
         self.source_lock = Some(SourceLock {
             token,
@@ -139,7 +170,13 @@ impl Edit {
         if self.is_live() && self.base.is_some() || self.unsaved.is_some() {
             return;
         }
-        self.base = None;
+        if self
+            .base
+            .as_ref()
+            .is_some_and(|base| base.revision != entry.revision)
+        {
+            self.base = None;
+        }
         if self.seen_revision != entry.revision {
             self.seen_revision.clone_from(&entry.revision);
             self.version += 1;

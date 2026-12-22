@@ -113,11 +113,16 @@ impl Staged {
             .open_with(&self.name, OpenOptions::new().write(true).create_new(true))
     }
 
-    /// Gives the content its name. The caller has already written it to disk.
-    pub fn publish(mut self, path: &DocumentPath, replace: &Replace) -> DomainResult<()> {
+    /// Gives the content its name. The caller has already written it to disk. Returns the metadata
+    /// of this content, whatever another program does to the file afterwards.
+    pub fn publish(mut self, path: &DocumentPath, replace: &Replace) -> DomainResult<Metadata> {
         let failed = |error| disk_error(error, path);
-        match replace {
-            Replace::Never => rename_new(&self.folder, &self.name, path.name()).map_err(failed)?,
+        let metadata = match replace {
+            Replace::Never => {
+                let metadata = self.folder.metadata(&self.name).map_err(failed)?;
+                rename_new(&self.folder, &self.name, path.name()).map_err(failed)?;
+                metadata
+            }
             Replace::Revision(expected) => {
                 let current = self.folder.symlink_metadata(path.name()).map_err(failed)?;
                 if revision(&current) != *expected {
@@ -127,17 +132,20 @@ impl Staged {
                 self.folder
                     .set_permissions(&self.name, current.permissions())
                     .map_err(failed)?;
+                let metadata = self.folder.metadata(&self.name).map_err(failed)?;
                 self.folder
                     .rename(&self.name, &self.folder, path.name())
                     .map_err(failed)?;
+                metadata
             }
-        }
+        };
         self.published = true;
         // Makes the rename survive a power loss.
         self.folder
             .open(".")
             .and_then(|folder| folder.sync_all())
-            .map_err(failed)
+            .map_err(failed)?;
+        Ok(metadata)
     }
 }
 

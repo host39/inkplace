@@ -92,6 +92,12 @@ async fn authorize(
     uri: &OriginalUri,
     headers: &HeaderMap,
 ) -> Result<Window, WopiError> {
+    // First, so that a stranger cannot make Inkspace ask the editor for its keys.
+    let (caller, grant) = state
+        .edits
+        .authorize(token, id)
+        .await?
+        .ok_or(WopiError(StatusCode::UNAUTHORIZED))?;
     let proof = Proof {
         time_stamp: text(headers, "x-wopi-timestamp"),
         current: text(headers, "x-wopi-proof"),
@@ -103,11 +109,6 @@ async fn authorize(
         // The status the WOPI rules ask for.
         return Err(WopiError(StatusCode::INTERNAL_SERVER_ERROR));
     }
-    let (caller, grant) = state
-        .edits
-        .authorize(token, id)
-        .await?
-        .ok_or(WopiError(StatusCode::UNAUTHORIZED))?;
     Ok(Window { caller, grant })
 }
 

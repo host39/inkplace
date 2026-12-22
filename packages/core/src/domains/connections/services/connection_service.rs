@@ -268,8 +268,16 @@ impl ConnectionService {
             .repository
             .find_account(caller.user_id, &server.id, &account.id)
             .await?;
+        let _turn = match &known {
+            Some(connection) => Some(self.vault.renewals.lock(connection.id).await),
+            None => None,
+        };
+        // A renewal may have replaced its tokens while this waited, or the person disconnected it.
+        let known = match known {
+            Some(connection) => self.vault.repository.find(connection.id).await?,
+            None => None,
+        };
         if let Some(mut connection) = known {
-            let _turn = self.vault.renewals.lock(connection.id).await;
             let previous = self.vault.open(&connection);
             connection.credential = self
                 .vault

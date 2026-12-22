@@ -94,13 +94,11 @@ impl EditService {
         let copy = self.spool.receive(file.content).await?;
         let content = self.spool.open(copy.id).await;
         self.spool.remove(copy.id).await?;
-        if edit.base.is_none() || !edit.is_live() {
-            edit.base = Some(Base {
-                revision: file.entry.revision,
-                sha256: copy.sha256,
-                size: copy.size,
-            });
-        }
+        edit.loaded(Base {
+            revision: file.entry.revision,
+            sha256: copy.sha256,
+            size: copy.size,
+        });
         edit.touch();
         self.store(&edit, None).await?;
         Ok((copy.size, content?))
@@ -145,7 +143,7 @@ impl EditService {
                 tracing::warn!(edit = %edit.id, error = %error, "editing.lock.failed");
             }
         } else {
-            edit.editor_lock = None;
+            edit.end_editor_lock();
             if edit.unsaved.is_none() {
                 self.release(source.as_ref(), &mut edit).await;
             }
@@ -207,7 +205,9 @@ impl EditService {
                     return Ok(PutResult::Mismatch(String::new()));
                 }
             }
-            // With a lock that ran out, the save still counts: the base protects the file.
+            // With a lock that ran out, the save still counts. Another window may have loaded
+            // something newer since, and this save must not replace that.
+            (None, Some(given)) if !edit.is_base_of(given) => edit.base = None,
             _ => {}
         }
 

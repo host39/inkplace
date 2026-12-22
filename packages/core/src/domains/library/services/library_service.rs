@@ -8,7 +8,7 @@ use crate::domains::connections::ConnectionService;
 use crate::domains::library::entities::{
     DocumentKind, DocumentPath, Entry, SourceId, SourceInfo, SourceKind,
 };
-use crate::domains::library::error::unavailable;
+use crate::domains::library::error::{read_only, unavailable};
 use crate::domains::library::repositories::{
     ByteStream, DocumentFilter, OpenFile, Replace, Source,
 };
@@ -239,9 +239,6 @@ fn writable(source: &dyn Source) -> DomainResult<()> {
     if source.info().is_writable {
         Ok(())
     } else {
-        Err(DomainError::forbidden(format!(
-            "'{}' is read only.",
-            source.info().name
-        )))
+        Err(read_only(&source.info().name))
     }
 }
