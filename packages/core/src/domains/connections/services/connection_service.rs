@@ -9,6 +9,7 @@ use uuid::Uuid;
 use crate::domains::connections::entities::{AppPassword, CloudServer, Connection, Credential};
 use crate::domains::connections::repositories::{CloudGateway, ConnectionRepository};
 use crate::domains::connections::services::stored_credential::{StoredCredential, Vault};
+use crate::domains::library::error::SIGN_IN_EXPIRED;
 use crate::domains::library::{Source, SourceId, SourceInfo};
 use crate::ports::accounts::Caller;
 use crate::ports::secret_cipher::SecretCipher;
@@ -170,6 +171,16 @@ impl ConnectionService {
         let server = self.server(server_id)?;
         self.store(caller, server, Credential::AppPassword(password))
             .await
+            .map_err(|error| match error.code() {
+                SIGN_IN_EXPIRED => DomainError::business_rule(
+                    format!(
+                        "'{}' does not accept this username and app password.",
+                        server.name
+                    ),
+                    "APP_PASSWORD_REFUSED",
+                ),
+                _ => error,
+            })
     }
 
     /// Forgets the credential, and revokes it when the server can be reached.

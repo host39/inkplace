@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [pluginReact()],
   html: {
     title: "Inkspace",
+    favicon: "./public/favicon.ico",
+    appIcon: { icons: [{ src: "./public/apple-touch-icon.png", size: 180 }] },
+    tags: [{ tag: "link", attrs: { rel: "icon", type: "image/svg+xml", href: "favicon.svg" } }],
   },
   server: {
     port: 4000,

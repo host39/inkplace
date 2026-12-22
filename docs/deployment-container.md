@@ -40,6 +40,18 @@ WOPI_URL=http://inkspace-api:3001
 
 **Do not publish port `3001`**, and do not forward to it from the proxy. Euro-Office accepts only the first WOPI host it serves, unless its `ipfilter` rules name others. Remember that when you change `WOPI_URL`.
 
+By default Euro-Office hands a document over only when its last editor closes it. Let it save while people type, so that a conflict or a source that is down shows up early. Put this in `/etc/euro-office/documentserver/local.json`:
+
+```json
+{
+  "services": {
+    "CoAuthoring": {
+      "autoAssembly": { "enable": true, "interval": "1m" }
+    }
+  }
+}
+```
+
 ## Migrations
 
 By default (`AUTO_MIGRATE=true`), startup applies pending [migrations](./adr/002-database-migrations-and-seed.md) under a PostgreSQL advisory lock before binding the HTTP port. The database account needs schema migration privileges. Back up persistent data before upgrading. Startup never seeds data or changes roles.
@@ -72,4 +84,4 @@ pnpm install --frozen-lockfile
 PUBLIC_API_URL=https://api.example.com pnpm --filter @inkspace/web build
 ```
 
-Serve `apps/web/dist` from a static host with a fallback to `index.html` for client-side routes. Add the web origin (`https://app.example.com`) to the API's `CORS_ALLOWED_ORIGINS`.
+Serve `apps/web/dist` from a static host with a fallback to `index.html` for client-side routes. Use HTTPS. The editor runs in a frame from `EDITOR_PUBLIC_URL`, so a `Content-Security-Policy` needs that origin in `frame-src` and `form-action`. Add the web origin (`https://app.example.com`) to the API's `CORS_ALLOWED_ORIGINS`.

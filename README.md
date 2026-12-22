@@ -7,7 +7,7 @@ One place to find, open and edit your documents, spreadsheets and presentations,
 - **Saves never overwrite work you have not seen.** Conflicts are yours to decide, and changes survive a server that is down.
 - **Bring your editor**: any document server that speaks WOPI. Tested with Euro-Office.
 
-The backend is complete. The web app has no screens for it yet; until then, use the [API](./docs/openapi.md).
+The web app runs in any current browser, on phones too. Everything it does is also in the [API](./docs/openapi.md).
 
 Started from [Rust Initialization](https://github.com/atb00ker/template-rust-init).
 
@@ -32,7 +32,7 @@ make dev            # Postgres, API on :3000 + web on :4000
 
 The API applies pending PostgreSQL migrations before listening. For manual deployment, see [migration settings](./docs/deployment-container.md#migrations).
 
-Open <http://localhost:4000>. The home page calls the API's `/health` endpoint and shows its status. In `local`, the OpenAPI document is at <http://localhost:3000/doc> and Swagger UI at <http://localhost:3000/ui>.
+Open <http://localhost:4000>. The first visit asks for the setup token (`AUTH_SETUP_TOKEN` in `apps/api/.env.local`) and creates the administrator. Opening documents needs a [document server](./docs/deployment-container.md#document-server). In `local`, the OpenAPI document is at <http://localhost:3000/doc> and Swagger UI at <http://localhost:3000/ui>.
 
 For a single app:
 

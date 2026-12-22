@@ -1,0 +1,64 @@
+// Choices about how the app looks and behaves on this device.
+
+import { useSyncExternalStore } from "react";
+import { z } from "zod";
+
+export const ACCENTS = ["cobalt", "indigo", "teal", "green", "orange", "rose", "graphite"] as const;
+
+const preferencesSchema = z.object({
+  theme: z.enum(["light", "dark", "system"]).catch("system"),
+  accent: z.enum(ACCENTS).catch("cobalt"),
+  view: z.enum(["list", "grid"]).catch("list"),
+  openIn: z.enum(["new-tab", "same-tab"]).catch("new-tab"),
+});
+
+export type Preferences = z.infer<typeof preferencesSchema>;
+
+const KEY = "inkspace.preferences";
+const listeners = new Set<() => void>();
+
+function read(): Preferences {
+  try {
+    return preferencesSchema.parse(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
+  } catch {
+    return preferencesSchema.parse({});
+  }
+}
+
+let preferences = read();
+
+/** Hands the theme and the accent to the style sheet. */
+export function applyAppearance(): void {
+  const { dataset } = document.documentElement;
+  dataset.theme = preferences.theme;
+  dataset.accent = preferences.accent;
+}
+
+function publish(next: Preferences): void {
+  preferences = next;
+  applyAppearance();
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+export function changePreferences(change: Partial<Preferences>): void {
+  const next = { ...preferences, ...change };
+  localStorage.setItem(KEY, JSON.stringify(next));
+  publish(next);
+}
+
+window.addEventListener("storage", (event) => {
+  if (event.key === KEY) {
+    publish(read());
+  }
+});
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function usePreferences(): Preferences {
+  return useSyncExternalStore(subscribe, () => preferences);
+}

@@ -1,0 +1,103 @@
+import type { EditDto, OpenEditDto, PlaceDto } from "@inkspace/contracts";
+import { ApiError, describeError } from "@web/api/client";
+import { fetchEdit, openEdit } from "@web/api/routes/edits";
+import { DialogHost } from "@web/components/Dialogs/DialogHost";
+import { AccessNotice } from "@web/components/Editor/AccessNotice";
+import { EditorFrame } from "@web/components/Editor/EditorFrame";
+import { EditorHeader } from "@web/components/Editor/EditorHeader";
+import { SaveNotice } from "@web/components/Editor/SaveNotice";
+import { ErrorView } from "@web/components/Error/ErrorView";
+import { PageTitle } from "@web/components/Layout/PageTitle";
+import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
+import { useRemote } from "@web/hooks/useRemote";
+import { useLibrary } from "@web/library/context";
+import { fileName } from "@web/library/files";
+import { log } from "@web/logging";
+import NotFoundPage from "@web/routes/not-found/page";
+import { type FC, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+
+const CHECK_MS = 5000;
+
+/** Asks how saving goes for as long as the document is on screen. */
+function useEdit(opened: OpenEditDto): [EditDto, (edit: EditDto) => void] {
+  const [edit, setEdit] = useState(opened.edit);
+  const { id } = opened.edit;
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setInterval(() => {
+      fetchEdit(id, controller.signal).then(setEdit, (error: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        log("warn", "web.editor.check.failed", { reason: String(error) });
+        if (error instanceof ApiError && error.status === 404) {
+          setEdit((current) => ({ ...current, isOpen: false }));
+        }
+      });
+    }, CHECK_MS);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, [id]);
+  return [edit, setEdit];
+}
+
+const OpenDocument: FC<{ opened: OpenEditDto; onReopen: () => void }> = ({ opened, onReopen }) => {
+  const [edit, setEdit] = useEdit(opened);
+  const place = edit.savedAs ?? edit.place;
+  const isReadOnly = opened.access === "view";
+  const { findSource } = useLibrary();
+  const saving = edit.unsaved
+    ? "Not Saved Yet"
+    : `Saves to ${findSource(place.sourceId)?.name ?? "Its Source"}`;
+  return (
+    <>
+      <EditorHeader place={place} status={isReadOnly ? "View Only" : saving} />
+      <AccessNotice opened={opened} onReopen={onReopen} />
+      {!isReadOnly && <SaveNotice edit={edit} onChange={setEdit} onReopen={onReopen} />}
+      <EditorFrame opened={opened} title={`Editor for ${fileName(place.path)}`} />
+    </>
+  );
+};
+
+const EditorContent: FC<{ place: PlaceDto }> = ({ place }) => {
+  const [attempt, setAttempt] = useState(0);
+  const { data: opened, error } = useRemote(`${attempt}`, (signal) => openEdit(place, signal));
+  const reopen = () => setAttempt((current) => current + 1);
+
+  if (opened) {
+    return <OpenDocument key={opened.edit.id} opened={opened} onReopen={reopen} />;
+  }
+  return (
+    <>
+      <EditorHeader place={place} />
+      {error ? (
+        <ErrorView title="Document Not Opened" onRetry={reopen}>
+          {describeError(error)}
+        </ErrorView>
+      ) : (
+        <DefaultLoading label="Opening" />
+      )}
+    </>
+  );
+};
+
+const EditorPage: FC = () => {
+  const [params] = useSearchParams();
+  const sourceId = params.get("source");
+  const path = params.get("path");
+  if (!sourceId || !path) {
+    return <NotFoundPage />;
+  }
+  return (
+    <main className="flex h-dvh flex-col bg-surface">
+      <PageTitle page={fileName(path)} />
+      <EditorContent key={`${sourceId}/${path}`} place={{ sourceId, path }} />
+      <DialogHost />
+    </main>
+  );
+};
+
+export default EditorPage;

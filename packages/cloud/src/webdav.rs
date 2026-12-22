@@ -122,6 +122,8 @@ fn parse_response(response: Node<'_, '_>, root: &str) -> Option<Resource> {
         .descendants()
         .any(|node| node.has_tag_name((DAV, "collection")));
     let permissions = child_text(properties, OWNCLOUD, "permissions");
+    // A folder never has the letter for changing a file, but one for creating files in it.
+    let write_permission = if is_folder { 'C' } else { 'W' };
     Some(Resource {
         entry: Entry {
             path,
@@ -133,7 +135,7 @@ fn parse_response(response: Node<'_, '_>, root: &str) -> Option<Resource> {
             revision: child_text(properties, DAV, "getetag")
                 .unwrap_or_default()
                 .to_owned(),
-            can_write: permissions.is_none_or(|letters| letters.contains('W')),
+            can_write: permissions.is_none_or(|letters| letters.contains(write_permission)),
             is_external: child_text(properties, NEXTCLOUD, "mount-type")
                 .is_some_and(|kind| kind.starts_with("external")),
         },
@@ -174,6 +176,7 @@ mod tests {
             .collect();
         assert_eq!(paths, ["", "Work & more", "plan ü.docx", "team/view.xlsx"]);
         assert!(resources[0].entry.is_folder && resources[1].entry.is_folder);
+        assert!(resources[1].entry.can_write);
 
         let plan = &resources[2];
         assert_eq!(plan.entry.size, 1234);

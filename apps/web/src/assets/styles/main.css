@@ -1,8 +1,155 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans/latin-ext-400.css";
+@import "@fontsource/ibm-plex-sans/latin-ext-500.css";
+@import "@fontsource/ibm-plex-sans/latin-ext-600.css";
 
-body {
-  margin: 0;
-  color: #0f172a;
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  background-color: #f5f5f5;
+/* Colors of the brand kit, light first and dark second. */
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#f5f7fc, #0f1320);
+  --surface: light-dark(#ffffff, #171c2b);
+  --line: light-dark(#dce2f0, #2a3247);
+  --ink: light-dark(#16224a, #edf0f8);
+  --muted: light-dark(#56607a, #a7b0c6);
+  --accent: light-dark(#2443a6, #7c97f0);
+  --accent-ink: light-dark(#2443a6, #9db2f5);
+  --on-accent: light-dark(#ffffff, #0f1320);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --document: light-dark(#1a56db, #5b8def);
+  --spreadsheet: light-dark(#137333, #4cb874);
+  --presentation: light-dark(#c2410c, #f07a45);
+  --warning: light-dark(#8a4b00, #f5c26b);
+  --warning-soft: light-dark(#fff4e5, #3a2c14);
+  --danger: light-dark(#b42318, #f59b93);
+  --danger-soft: light-dark(#fdecec, #3d1d1d);
+  --success: light-dark(#137333, #6fd39a);
+  --success-soft: light-dark(#e7f5ec, #173323);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-accent="indigo"] {
+  --accent: light-dark(#4338ca, #a5a0f5);
+  --accent-ink: light-dark(#4338ca, #b7b3f8);
+}
+
+:root[data-accent="teal"] {
+  --accent: light-dark(#0f766e, #4fc4b8);
+  --accent-ink: light-dark(#0f766e, #6fd3c8);
+}
+
+:root[data-accent="green"] {
+  --accent: light-dark(#137333, #6fd39a);
+  --accent-ink: light-dark(#137333, #6fd39a);
+}
+
+:root[data-accent="orange"] {
+  --accent: light-dark(#c2410c, #f59a6c);
+  --accent-ink: light-dark(#b03a0a, #f7ab84);
+}
+
+:root[data-accent="rose"] {
+  --accent: light-dark(#be123c, #f78fa7);
+  --accent-ink: light-dark(#be123c, #f9a5b8);
+}
+
+:root[data-accent="graphite"] {
+  --accent: light-dark(#3f4350, #b6bac8);
+  --accent-ink: light-dark(#3f4350, #c6cad6);
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-hover: var(--hover);
+  --color-document: var(--document);
+  --color-spreadsheet: var(--spreadsheet);
+  --color-presentation: var(--presentation);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink text-sm antialiased;
+  }
+
+  button,
+  summary {
+    @apply cursor-pointer disabled:cursor-default;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+
+  dialog::backdrop {
+    background: rgb(20 22 30 / 0.45);
+  }
+}
+
+@utility page-heading {
+  @apply text-xl font-semibold;
+}
+
+@utility field-input {
+  @apply h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink sm:h-9 sm:text-sm;
+}
+
+@utility pill {
+  @apply inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap;
+}
+
+@utility chip {
+  @apply inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] font-medium whitespace-nowrap hover:bg-hover;
+}
+
+@utility chip-active {
+  @apply border-transparent bg-accent-soft text-accent-ink;
+}
+
+@utility floating {
+  @apply rounded-lg border border-line bg-surface shadow-[0_8px_28px_rgb(0_0_0/0.18)];
+}
+
+@utility menu-item {
+  @apply flex w-full items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm whitespace-nowrap hover:bg-hover focus-visible:bg-hover sm:py-1.5 sm:text-[13px];
+}
+
+@utility table-head {
+  @apply px-2.5 py-2 text-left text-xs font-medium text-muted;
+}
+
+@utility table-cell {
+  @apply h-[42px] px-2.5 text-[13px];
+}
+
+@utility rail-item {
+  @apply flex h-[34px] shrink-0 items-center gap-2.5 rounded-md px-2.5;
+}
+
+@utility rail-item-active {
+  @apply bg-accent-soft font-semibold text-accent-ink;
 }
