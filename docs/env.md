@@ -24,7 +24,7 @@ Invalid or missing variables stop the process with a dotted key and every offend
 | `MAX_FILE_MB` | No | `100` | Largest file Inkspace stores or saves |
 | `SECRET_KEY` | Yes | none | 32 random bytes in Base64 that seal the credentials of connected accounts. When it is lost, people connect their accounts again |
 | `SOURCES_FILE` | No | none | TOML file with folders and servers ([sources](./sources.md)) |
-| `CORS_ALLOWED_ORIGINS` | No | none | Comma-separated origins browsers may call from, each exactly as the browser sends it: scheme, host, and a port unless it is the default (`https://app.example.com`, `tauri://localhost`). No wildcards, paths, or trailing slashes; an entry in another form stops the server at startup. `http://localhost` and `http://127.0.0.1` on any port are always allowed in `local` |
+| `CORS_ALLOWED_ORIGINS` | No | none | Comma-separated origins browsers may call from, each exactly as the browser sends it: scheme, host, and a port unless it is the default (`https://app.example.com`, `tauri://localhost`). No wildcards, paths, trailing slashes, or default ports (`:443` for `https`); an entry in another form stops the server at startup. `http://localhost` and `http://127.0.0.1` on any port are always allowed in `local` |
 | `AUTO_MIGRATE` | No | `true` | Apply pending migrations before listening. `false` requires [manually applied migrations](./deployment-container.md#migrations) and only verifies their history |
 | `DB_HOST` | Yes | none | Postgres host |
 | `DB_PORT` | Yes | none | Postgres port |

@@ -1,13 +1,13 @@
 //! Documents that are open in the editor.
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use inkspace_contracts::{
     DetailsResponse, EditDto, ErrorResponse, ListResponse, OpenEditDto, OpenEditRequest,
     ResolveEditRequest,
 };
 use inkspace_core::{DocumentPath, SourceId};
-use inkspace_middleware::{HttpError, JsonBody};
+use inkspace_middleware::{HttpError, JsonBody, PathParams};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
@@ -87,7 +87,7 @@ async fn list_unsaved(
 async fn get(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
-    Path(id): Path<Uuid>,
+    PathParams(id): PathParams<Uuid>,
 ) -> Result<Json<DetailsResponse<EditDto>>, HttpError> {
     let edit = state.edits.get(&caller, id).await?;
     Ok(Json(DetailsResponse {
@@ -113,7 +113,7 @@ async fn get(
 async fn resolve(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
-    Path(id): Path<Uuid>,
+    PathParams(id): PathParams<Uuid>,
     JsonBody(request): JsonBody<ResolveEditRequest>,
 ) -> Result<Json<DetailsResponse<EditDto>>, HttpError> {
     let choice = convert::conflict_choice(request.choice);

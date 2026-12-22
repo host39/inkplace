@@ -2,7 +2,7 @@
 
 use axum::Json;
 use axum::body::Body;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -11,7 +11,7 @@ use inkspace_contracts::{
     ResolveLinkRequest, SourceDto,
 };
 use inkspace_core::{DocumentFilter, DocumentPath, SourceId};
-use inkspace_middleware::{HttpError, JsonBody, QueryInput};
+use inkspace_middleware::{HttpError, JsonBody, PathParams, QueryParams};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 use utoipa::IntoParams;
@@ -85,7 +85,7 @@ struct DocumentsQuery {
 async fn list_documents(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
-    QueryInput(query): QueryInput<DocumentsQuery>,
+    QueryParams(query): QueryParams<DocumentsQuery>,
 ) -> Result<Json<DetailsResponse<DocumentsDto>>, HttpError> {
     let source = query.source.as_deref().map(SourceId::parse).transpose()?;
     let filter = DocumentFilter {
@@ -128,8 +128,8 @@ struct PathQuery {
 async fn list_entries(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
-    Path(source): Path<String>,
-    QueryInput(query): QueryInput<PathQuery>,
+    PathParams(source): PathParams<String>,
+    QueryParams(query): QueryParams<PathQuery>,
 ) -> Result<Json<ListResponse<EntryDto>>, HttpError> {
     let source = SourceId::parse(&source)?;
     let folder = DocumentPath::parse(&query.path)?;
@@ -159,8 +159,8 @@ async fn list_entries(
 async fn download(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
-    Path(source): Path<String>,
-    QueryInput(query): QueryInput<PathQuery>,
+    PathParams(source): PathParams<String>,
+    QueryParams(query): QueryParams<PathQuery>,
 ) -> Result<Response, HttpError> {
     let source = SourceId::parse(&source)?;
     let path = DocumentPath::parse(&query.path)?;
@@ -196,8 +196,8 @@ async fn download(
 async fn upload(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
-    Path(source): Path<String>,
-    QueryInput(query): QueryInput<PathQuery>,
+    PathParams(source): PathParams<String>,
+    QueryParams(query): QueryParams<PathQuery>,
     headers: HeaderMap,
     body: Body,
 ) -> Result<(StatusCode, Json<DetailsResponse<EntryDto>>), HttpError> {
@@ -239,8 +239,8 @@ async fn upload(
 async fn delete_document(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
-    Path(source): Path<String>,
-    QueryInput(query): QueryInput<PathQuery>,
+    PathParams(source): PathParams<String>,
+    QueryParams(query): QueryParams<PathQuery>,
 ) -> Result<StatusCode, HttpError> {
     let source = SourceId::parse(&source)?;
     let path = DocumentPath::parse(&query.path)?;
