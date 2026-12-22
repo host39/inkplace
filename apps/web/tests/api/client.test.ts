@@ -19,7 +19,7 @@ beforeEach(() => {
   rstest.stubGlobal("window", new EventTarget());
   rstest.stubGlobal("fetch", fetchMock);
   rstest.spyOn(console, "warn").mockImplementation(() => undefined);
-  storeToken("first");
+  storeToken("first", "jane");
 });
 
 afterEach(() => {
@@ -62,7 +62,7 @@ test("a wrong password does not end the session", async () => {
 
 test("a late refusal does not end the next session", async () => {
   fetchMock.mockImplementation(async () => {
-    storeToken("second");
+    storeToken("second", "jane");
     return refuse(401, "UNAUTHORIZED");
   });
   await expect(apiSend("/api/things", {})).rejects.toThrow();

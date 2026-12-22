@@ -29,7 +29,7 @@ export const SignInCard: FC<SignInCardProps> = ({ onSignUp }) => {
           run(async () => {
             const session = await signIn(username.trim(), password);
             offerPassword(session.password);
-            storeToken(session.token);
+            storeToken(session.token, username.trim());
           });
         }}
       >

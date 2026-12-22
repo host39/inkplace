@@ -7,6 +7,7 @@ import { encryptPlainFiles } from "@web/encryption/switch";
 type Stored = { id: string; revision: number; kid: string; sealed: string; contentId: string };
 
 const key = rstest.hoisted(() => ({ current: undefined as Vault | undefined }));
+const memory = rstest.hoisted(() => ({ isSettled: false, arrived: [] as string[] }));
 
 rstest.mock("@web/encryption/vault", () => ({
   requireKey: () => key.current,
@@ -14,6 +15,11 @@ rstest.mock("@web/encryption/vault", () => ({
   setWaiting: () => undefined,
   checkVault: async () => undefined,
   checkEverywhere: async () => undefined,
+  isSettled: () => memory.isSettled,
+  noteSettled: (isDone: boolean) => {
+    memory.isSettled = isDone;
+  },
+  noteArrived: (name: string) => memory.arrived.push(name),
 }));
 
 /** What a server would hold: nothing that it can read. */
@@ -77,6 +83,8 @@ beforeEach(() => {
   contents = new Map();
   plain = new Map();
   requests = [];
+  memory.isSettled = false;
+  memory.arrived = [];
   key.current = Vault.generate();
   rstest.stubGlobal("localStorage", { getItem: () => "session" });
   rstest.stubGlobal("window", new EventTarget());
@@ -169,4 +177,16 @@ test("encrypts plain files once, whatever an earlier try left", async () => {
   const { files: all } = await listFiles();
   const names = all.map((file) => file.path).toSorted();
   expect(names).toEqual(["Done.docx", "Other (2).docx", "Other.docx", "Plan.docx"]);
+});
+
+test("a file that the server makes up later tells it nothing and is named", async () => {
+  await addFile("Taxes.docx", new Blob(["a guess"]));
+  await encryptPlainFiles();
+  requests = [];
+
+  plain.set("Taxes.docx", "a guess");
+  expect(await encryptPlainFiles()).toBe(true);
+  expect(requests.filter((request) => /[0-9a-f-]{36}\/content/.test(request))).toEqual([]);
+  expect((await listFiles()).files).toHaveLength(2);
+  expect(memory.arrived).toEqual(["Taxes (2).docx"]);
 });

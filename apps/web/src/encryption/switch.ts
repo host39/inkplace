@@ -14,7 +14,15 @@ import {
   saveFile,
 } from "@web/encryption/files";
 import { attempt } from "@web/encryption/module";
-import { checkEverywhere, getVault, requireKey, setWaiting } from "@web/encryption/vault";
+import {
+  checkEverywhere,
+  getVault,
+  isSettled,
+  noteArrived,
+  noteSettled,
+  requireKey,
+  setWaiting,
+} from "@web/encryption/vault";
 import { freePath, MY_FILES } from "@web/library/files";
 
 /** Another device can add files while encryption is turned off here. */
@@ -52,6 +60,9 @@ export function encryptPlainFiles(onProgress?: OnProgress): Promise<boolean> {
       }
     }
     setWaiting([...waiting]);
+    if (waiting.size === 0 && getVault().lock === "open") {
+      noteSettled(true);
+    }
     return moved;
   });
 }
@@ -59,7 +70,10 @@ export function encryptPlainFiles(onProgress?: OnProgress): Promise<boolean> {
 async function encrypt(entry: EntryDto, files: OwnFile[]): Promise<boolean> {
   try {
     const content = await fetchContent(entry);
-    const same = files.find((file) => file.path === entry.path);
+    // Leftovers of an interrupted try exist only until everything is encrypted. Later, comparing
+    // would tell a server that makes up a file whether there is one like it.
+    const isLate = isSettled();
+    const same = !isLate && files.find((file) => file.path === entry.path);
     if (same && (await sameContent(await readFile(same), content))) {
       await deleteDocument(entry);
       return true;
@@ -67,6 +81,9 @@ async function encrypt(entry: EntryDto, files: OwnFile[]): Promise<boolean> {
     const path = freePath(entry.path, (taken) => files.some((file) => file.path === taken));
     const { modifiedAt } = entry;
     files.push(await saveFile({ path, content, modifiedAt, replaces: entry.path }));
+    if (isLate) {
+      noteArrived(path);
+    }
     return true;
   } catch (error) {
     if (hasCode(error, "DOCUMENT_IN_USE")) {
@@ -83,6 +100,8 @@ async function encrypt(entry: EntryDto, files: OwnFile[]): Promise<boolean> {
 /** Turns every encrypted file into a plain one, and then encryption off. */
 export function turnOffEncryption(onProgress?: OnProgress): Promise<void> {
   return alone(async () => {
+    // An interruption leaves files in both forms again.
+    noteSettled(false);
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const { files, unreadable } = await listFiles();
       if (unreadable > 0) {

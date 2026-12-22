@@ -1,5 +1,6 @@
 import type { VaultResponse } from "@rsauth/contracts";
 import Button from "@web/components/Button/Button";
+import { ArrivedFiles } from "@web/components/Encryption/ArrivedFiles";
 import { NewRecoveryKeyDialog } from "@web/components/Encryption/NewRecoveryKeyDialog";
 import { SecurityKeys } from "@web/components/Encryption/SecurityKeys";
 import { TurnOffDialog } from "@web/components/Encryption/TurnOffDialog";
@@ -45,6 +46,7 @@ const On: FC<{ header: VaultResponse; onTurnOff: () => void }> = ({ header, onTu
   return (
     <div>
       <WaitingFiles />
+      <ArrivedFiles />
       <SettingRow label="Names and Contents of My Files">
         <span className="pill bg-success-soft text-success">Encrypted</span>
       </SettingRow>

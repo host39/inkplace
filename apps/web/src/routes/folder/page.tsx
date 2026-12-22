@@ -1,6 +1,7 @@
 import type { SourceDto } from "@inkspace/contracts";
 import { describeError, hasCode } from "@web/api/client";
 import Button from "@web/components/Button/Button";
+import { ArrivedFiles } from "@web/components/Encryption/ArrivedFiles";
 import { WaitingFiles } from "@web/components/Encryption/WaitingFiles";
 import { FileList } from "@web/components/Files/FileList";
 import { LineIcon } from "@web/components/Icon/LineIcon";
@@ -85,6 +86,7 @@ const FolderContent: FC<{ source: SourceDto; path: string }> = ({ source, path }
         {!source.isWritable && <span className="pill bg-hover text-muted">Read Only</span>}
       </div>
       {source.id === MY_FILES && <WaitingFiles />}
+      {source.id === MY_FILES && <ArrivedFiles />}
       {!!error && (
         <Notice
           tone="error"

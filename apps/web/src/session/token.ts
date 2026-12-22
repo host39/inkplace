@@ -2,19 +2,27 @@
 // and an editor opened in a new tab needs it there.
 
 const KEY = "inkspace.session";
+const OWNER = "inkspace.username";
 const CHANGED = "inkspace:session";
 
 export function readToken(): string | null {
   return localStorage.getItem(KEY);
 }
 
-export function storeToken(token: string): void {
+/** The username that the person signed in with. */
+export function readOwner(): string | null {
+  return localStorage.getItem(OWNER);
+}
+
+export function storeToken(token: string, username: string): void {
+  localStorage.setItem(OWNER, username);
   localStorage.setItem(KEY, token);
   window.dispatchEvent(new Event(CHANGED));
 }
 
 export function clearToken(): void {
   localStorage.removeItem(KEY);
+  localStorage.removeItem(OWNER);
   window.dispatchEvent(new Event(CHANGED));
 }
 

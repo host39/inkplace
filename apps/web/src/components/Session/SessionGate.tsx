@@ -12,7 +12,7 @@ import { connectVault, disconnectVault, forgetPassword } from "@web/encryption/v
 import { useRemote } from "@web/hooks/useRemote";
 import { log } from "@web/logging";
 import { type Session, SessionContext } from "@web/session/context";
-import { clearToken, readToken, subscribeToken } from "@web/session/token";
+import { clearToken, readOwner, readToken, subscribeToken } from "@web/session/token";
 import {
   type FC,
   type ReactNode,
@@ -63,10 +63,22 @@ const Pending: FC<{ onCheck: () => void; onSignOut: () => void }> = ({ onCheck, 
   </AuthCard>
 );
 
+/** The files of an encrypted account would go to the account of somebody else as they are. */
+const WrongAccount: FC<{ onSignOut: () => void }> = ({ onSignOut }) => (
+  <AuthCard title="Not Your Account">
+    <PageTitle page="Not Your Account" />
+    <p className="text-muted">
+      The server says that this session belongs to somebody else. Sign in again. If this happens
+      once more, ask the administrator before you store anything here.
+    </p>
+    <Button onClick={onSignOut}>Sign Out</Button>
+  </AuthCard>
+);
+
 /** Pages need to know whether My files are encrypted before they ask for them. */
-const EncryptionGate: FC<{ userId: string; children: ReactNode }> = ({ userId, children }) => {
+const EncryptionGate: FC<{ user: UserResponse; children: ReactNode }> = ({ user, children }) => {
   const { data, error, reload } = useRemote("encryption", async () => {
-    await connectVault(userId);
+    await connectVault(user.id, user.username);
     return true;
   });
   useEffect(() => disconnectVault, []);
@@ -100,12 +112,15 @@ const SignedIn: FC<{ children: ReactNode }> = ({ children }) => {
   if (!session) {
     return error ? <Unreachable error={error} onRetry={reload} /> : <AppLoading />;
   }
+  if (session.user.username.toLowerCase() !== readOwner()?.toLowerCase()) {
+    return <WrongAccount onSignOut={leave} />;
+  }
   if (session.user.pending) {
     return <Pending onCheck={reload} onSignOut={leave} />;
   }
   return (
     <SessionContext value={session}>
-      <EncryptionGate userId={session.user.id}>{children}</EncryptionGate>
+      <EncryptionGate user={session.user}>{children}</EncryptionGate>
     </SessionContext>
   );
 };
