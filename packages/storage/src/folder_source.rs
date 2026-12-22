@@ -177,6 +177,14 @@ impl FolderSource {
         Ok((self.describe(path.clone(), &metadata), file.into_std()))
     }
 
+    fn check_writable(&self) -> DomainResult<()> {
+        if self.info.is_writable {
+            Ok(())
+        } else {
+            Err(error::read_only(&self.info.name))
+        }
+    }
+
     /// The folder a new version of `path` goes to. My files grows folders as they are named.
     fn destination(&self, path: &DocumentPath) -> DomainResult<Dir> {
         let parent = path.parent();
@@ -233,6 +241,7 @@ impl Source for FolderSource {
         replace: Replace,
         _lock: Option<&str>,
     ) -> DomainResult<Entry> {
+        self.check_writable()?;
         let (source, target) = (self.clone(), path.clone());
         let (staged, file) = blocking(move || {
             let staged = Staged::new(source.destination(&target)?);
@@ -247,13 +256,14 @@ impl Source for FolderSource {
             .map_err(|error| disk_error(error, path))?;
         let (source, target) = (self.clone(), path.clone());
         blocking(move || {
-            staged.publish(&target, &replace)?;
-            source.entry(&target)
+            let metadata = staged.publish(&target, &replace)?;
+            Ok(source.describe(target, &metadata))
         })
         .await
     }
 
     async fn delete(&self, path: &DocumentPath) -> DomainResult<()> {
+        self.check_writable()?;
         let (source, path) = (self.clone(), path.clone());
         blocking(move || {
             source

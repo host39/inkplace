@@ -165,3 +165,23 @@ async fn reports_a_missing_disk_and_a_large_file() {
     let error = source.list(&path("")).await.expect_err("gone");
     assert_eq!(error.code(), error::UNAVAILABLE);
 }
+
+#[tokio::test]
+async fn a_read_only_folder_takes_no_changes() {
+    let (folder, mut source) = setup();
+    fs::write(folder.path().join("a.docx"), "one").expect("file");
+    let entry = source.stat(&path("a.docx")).await.expect("found");
+    // An editor window from before the operator changed the access still has its token.
+    source.info.is_writable = false;
+    for (name, replace) in [
+        ("a.docx", Replace::Revision(entry.revision)),
+        ("b.docx", Replace::Never),
+    ] {
+        let refused = write(&source, name, "two", replace).await;
+        assert_eq!(refused.expect_err("refused").code(), "FORBIDDEN");
+    }
+    let refused = source.delete(&path("a.docx")).await;
+    assert_eq!(refused.expect_err("refused").code(), "FORBIDDEN");
+    assert_eq!(read(&source, "a.docx").await, "one");
+    assert_eq!(folder.path().read_dir().expect("folder").count(), 1);
+}

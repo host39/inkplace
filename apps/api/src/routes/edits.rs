@@ -20,7 +20,10 @@ pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_unsaved, open))
         .routes(routes!(get))
-        .routes(routes!(resolve))
+}
+
+pub fn transfers() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new().routes(routes!(resolve))
 }
 
 /// Open a document in the editor

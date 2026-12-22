@@ -17,7 +17,7 @@ pub struct Discovery {
 }
 
 impl Discovery {
-    /// `None` when `text` is no discovery document.
+    /// `None` when `text` is no discovery document, or has a key that cannot be read.
     pub fn parse(text: &str) -> Option<Self> {
         let document = Document::parse(text).ok()?;
         let root = document.root_element();
@@ -32,7 +32,13 @@ impl Discovery {
                 let key = |modulus, exponent| {
                     PublicKey::parse(node.attribute(modulus)?, node.attribute(exponent)?)
                 };
-                discovery.keys.extend(key("modulus", "exponent"));
+                let current = key("modulus", "exponent");
+                // Without its key, requests of anybody would pass for those of the editor.
+                if current.is_none() && node.attribute("modulus").is_some_and(|key| !key.is_empty())
+                {
+                    return None;
+                }
+                discovery.keys.extend(current);
                 discovery.keys.extend(key("oldmodulus", "oldexponent"));
             }
         }
@@ -132,5 +138,31 @@ mod tests {
     fn refuses_other_documents() {
         assert!(Discovery::parse("<html/>").is_none());
         assert!(Discovery::parse("bad gateway").is_none());
+    }
+
+    #[test]
+    fn a_key_that_cannot_be_read_is_not_taken_for_no_key() {
+        let parse = |attributes: &str| {
+            Discovery::parse(&format!(
+                "<wopi-discovery><proof-key {attributes}/></wopi-discovery>"
+            ))
+        };
+        for attributes in ["", r#"modulus="" exponent="""#] {
+            let discovery = parse(attributes).expect("signs nothing");
+            assert!(discovery.keys.is_empty(), "{attributes}");
+        }
+        for attributes in [
+            r#"modulus="AQAB" exponent="AQAB""#,
+            r#"modulus="AQAB" exponent="AQAB" oldmodulus="" oldexponent="""#,
+        ] {
+            assert_eq!(parse(attributes).expect("a key").keys.len(), 1);
+        }
+        for attributes in [
+            r#"modulus="AQAB""#,
+            r#"modulus="?" exponent="AQAB""#,
+            r#"modulus="?" exponent="AQAB" oldmodulus="AQAB" oldexponent="AQAB""#,
+        ] {
+            assert!(parse(attributes).is_none(), "{attributes}");
+        }
     }
 }

@@ -23,7 +23,8 @@ People keep documents in several places and want one list, one search, and a sav
 2. Inkspace remembers the revision and the SHA-256 of the content the editor loaded: the **base**.
 3. A save is written to the disk of the server first. Only then does Inkspace write it to the source, on the condition that the file still has the revision of the base.
 4. When the revision differs, Inkspace compares the content. The same content under a new revision is no conflict (Nextcloud changes the revision when a file is locked). Different content is one, and nothing is overwritten.
-5. A save without changes writes nothing, so sources collect no empty versions.
+5. A window that closed may send its last save late. If another window has loaded newer content by then, the save is a conflict too.
+6. A save without changes writes nothing, so sources collect no empty versions.
 
 | What happens | Result |
 | --- | --- |
@@ -37,7 +38,7 @@ The copy is called `<name> (Inkspace conflict <time>).<ext>`. An open window goe
 ### The WOPI Endpoints
 
 - They listen on a **port of their own** (`WOPI_PORT`), which only the editor needs to reach. Nothing on the public port answers under `/wopi`.
-- A token opens one document for one person for 10 hours. Only its hash is stored. Requests must also carry the signature (proof) of the editor when its discovery document has keys.
+- A token opens one document for one person for 10 hours. Only its hash is stored. Requests must also carry the signature (proof) of the editor when its discovery document has keys. A key that cannot be read stops editing instead of turning this check off.
 - A file that several people open from a folder of the server is one document in the editor, so they work on it together. My files and connected accounts are always one person's.
 - Signing out does not end an open editor window, because its last save arrives after the window closed. Disabling the account does. An account on another server stays connected until its documents are closed and saved.
 

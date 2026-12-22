@@ -514,3 +514,36 @@ async fn reads_the_revision_of_the_bytes_it_got() {
     let chunk = file.content.next().await.expect("a chunk").expect("bytes");
     assert_eq!(&chunk[..], b"later");
 }
+
+#[tokio::test]
+async fn a_save_reports_the_revision_it_made() {
+    let mock = MockServer::start().await;
+    // Somebody else saves right after Inkspace, so the server already names their revision.
+    with_plan(&mock).await;
+    let answer = ResponseTemplate::new(204).insert_header("ETag", "\"mine\"");
+    on(&mock, "PUT", PLAN, answer).await;
+    let revision = Replace::Revision("\"e0\"".to_owned());
+    let saved = nextcloud(&mock)
+        .write(&at("plan.docx"), content("two"), 3, revision, None)
+        .await
+        .expect("saved");
+    assert_eq!(saved.revision, "\"mine\"");
+}
+
+#[tokio::test]
+async fn never_replaces_a_file_without_a_revision() {
+    let mock = MockServer::start().await;
+    with_plan(&mock).await;
+    Mock::given(method("PUT"))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(0)
+        .mount(&mock)
+        .await;
+    // Nextcloud takes an empty `If-Match` for none at all.
+    let revision = Replace::Revision(String::new());
+    let error = nextcloud(&mock)
+        .write(&at("plan.docx"), content("two"), 3, revision, None)
+        .await
+        .expect_err("refused");
+    assert_eq!(error.code(), "ENTRY_CHANGED");
+}

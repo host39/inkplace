@@ -34,6 +34,10 @@ pub fn missing(path: &DocumentPath) -> DomainError {
     DomainError::not_found("Entry", path.as_str())
 }
 
+pub fn read_only(source: &str) -> DomainError {
+    DomainError::forbidden(format!("'{source}' is read only."))
+}
+
 pub fn unavailable(source: &str) -> DomainError {
     DomainError::unavailable(
         format!("'{source}' does not answer right now."),
