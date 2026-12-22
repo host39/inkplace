@@ -36,7 +36,7 @@ export const RegisterCard: FC<RegisterCardProps> = ({ isFirst, onSignIn }) => {
           password,
           setupToken: isFirst ? setupToken.trim() : undefined,
         });
-        storeToken(session.token);
+        storeToken(session.token, username.trim());
       });
     }
   };

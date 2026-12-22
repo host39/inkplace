@@ -2,6 +2,7 @@ import type { DocumentKindDto, DocumentsDto } from "@inkspace/contracts";
 import { describeError } from "@web/api/client";
 import Button from "@web/components/Button/Button";
 import { UnsavedList } from "@web/components/Editor/UnsavedList";
+import { ArrivedFiles } from "@web/components/Encryption/ArrivedFiles";
 import { WaitingFiles } from "@web/components/Encryption/WaitingFiles";
 import { FileList } from "@web/components/Files/FileList";
 import { SourceBadge } from "@web/components/Icon/SourceBadge";
@@ -114,6 +115,7 @@ const LibraryPage: FC<LibraryPageProps> = ({ kind }) => {
         )}
       </div>
       <WaitingFiles />
+      <ArrivedFiles />
       {data && <SourceTroubles statuses={data.sources} onRetry={refresh} />}
       {!!error && (
         <Notice

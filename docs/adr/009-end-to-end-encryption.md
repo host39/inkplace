@@ -30,7 +30,8 @@ Keys, formats and the checks on both sides come from RSAuth ([vault](https://git
 - The sign-in password, a recovery key and security keys each unlock the vault. The password never reaches the server ([OPAQUE](https://github.com/atb00ker/rsauth/blob/main/docs/adr/011-opaque-password-authentication.md)).
 - The recovery key is shown once, and the person confirms it before anything is encrypted. It can be replaced but not removed. **Without the password, the recovery key and a security key, the files are lost.** Nobody can reset that.
 - The unlocked key stays in the memory of the open tabs of a browser, which hand it to each other. Reloading the only tab locks it.
-- Each browser remembers how far the vault has come. When the server later shows an older vault or none, Inkspace stops sending and asks the person.
+- Each browser remembers how far the vault of a username has come, also after signing out. When the server later shows an older vault or none, Inkspace stops sending and asks the person. Encryption ends without a question only with a proof that somebody with the key made.
+- A session has to belong to the username that the person signed in with. Otherwise a server could answer as an account that is not encrypted, and get its files plain.
 
 ### Files
 
@@ -44,7 +45,7 @@ Keys, formats and the checks on both sides come from RSAuth ([vault](https://git
 Every file moves on its own and always exists in at least one form, so an interruption only leaves some files to move. Opening Inkspace again goes on with them.
 
 - **On.** The browser reads each plain file, seals it and stores it. The server then deletes the plain one. A file that a window still edits waits and is named until it is encrypted.
-- **Conflict copies.** A save of the document server that arrives late can still become a plain copy in My files ([ADR-008](./008-document-hub-and-saving.md#saving)), because losing it would be worse. The next open window with the key encrypts it.
+- **Conflict copies.** A save of the document server that arrives late can still become a plain copy in My files ([ADR-008](./008-document-hub-and-saving.md#saving)), because losing it would be worse. The next open window with the key encrypts it. Once everything was encrypted, a plain file can also be one that somebody with the server made up. Inkspace then names it to the person, never replaces a file with it and does not compare it with the encrypted ones, which would tell the server whether its guess was right.
 - **Off.** Files become plain again, and the vault is deleted last. This is refused while there is a file that the key does not open.
 
 ## Consequences
@@ -56,7 +57,9 @@ Every file moves on its own and always exists in at least one form, so an interr
 
 ### Negative
 
-- **The web app comes from the server.** Someone who controls the server can send a changed web app that takes the key. Encryption protects against reading what is stored, not against that.
+- **The web app comes from the server.** Someone who controls the server can send a changed web app that takes the key, or name another address for the [browser editor](./010-browser-editor.md), unless the `frame-src` of the web app forbids it. Encryption protects against reading what is stored, not against that.
+- Such a server can also withhold files, or show an earlier version of one. It cannot make or change any. A browser that has never unlocked the account has only the server's word on whether it is encrypted.
+- The words of a search go to the server, because it searches the other sources with them.
 - The server still sees how many files there are, about how large they are and when they change.
 - Encrypting does not reach back: backups from before and free space of the disk can hold the plain files.
 - Two people cannot work on an encrypted document together, and the limits of the [browser editor](./010-browser-editor.md#consequences) apply.
@@ -75,3 +78,15 @@ Every file moves on its own and always exists in at least one form, so an interr
 | Encrypting files in Nextcloud, OxiCloud or folders | Their own apps could no longer open them |
 | Encrypting single files or folders | People would have to remember which is which, and names would leak through the plain ones |
 | A separate passphrase | One more secret to forget. The password is already kept from the server |
+
+## Security Review
+
+Reviewed on 2026-12-22 against a server that lies. `apps/web/tests/encryption` plays that server. All findings are fixed:
+
+| Severity | Finding |
+| --- | --- |
+| High | The server could answer as an account that is not encrypted, and files were then stored plain |
+| Medium | When the server dropped a new vault, turning encryption on looked like a success |
+| Medium | A plain file made up by the server became one of the person's files without a word |
+| Low | With a made-up plain file, the server could test whether there is an encrypted file with that name and content |
+| Low | After encryption was turned off, the server could bring the earlier vault back |

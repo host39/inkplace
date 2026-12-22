@@ -14,6 +14,7 @@ import {
   fetchRetiredKeys,
   fetchVault,
 } from "@web/api/routes/encryption";
+import { clearMemory, readMemory, writeMemory } from "@web/encryption/memory";
 import { attempt, loadModule } from "@web/encryption/module";
 import { announce, askForKey, listen } from "@web/encryption/tabs";
 import { log } from "@web/logging";
@@ -30,13 +31,15 @@ export type Vault = {
   doubt?: string;
   /** Files that an open editor still holds, so they are not encrypted yet. */
   waiting: string[];
+  /** Files that came unencrypted although everything was encrypted. */
+  arrived: string[];
 };
 
 export type UnlockKind = "password" | "recovery_key" | "security_key";
 
-type Account = { userId: string; key?: VaultKey };
+type Account = { userId: string; username: string; key?: VaultKey };
 
-const UNKNOWN: Vault = { lock: "locked", isAvailable: false, waiting: [] };
+const UNKNOWN: Vault = { lock: "locked", isAvailable: false, waiting: [], arrived: [] };
 
 const listeners = new Set<() => void>();
 let vault = UNKNOWN;
@@ -92,14 +95,10 @@ function setKey(mine: Account, key: VaultKey | undefined): void {
   }
 }
 
-/** The last vault that a key checked here, so that a server cannot go back to an earlier one. */
-const epochKey = ({ userId }: Account) => `inkspace.vault.${userId}`;
-const readEpoch = (mine: Account) => Number(localStorage.getItem(epochKey(mine)) ?? 0);
-
 /** Finds out how the account is encrypted, and unlocks it when that takes no question. */
-export async function connectVault(userId: string): Promise<void> {
+export async function connectVault(userId: string, username: string): Promise<void> {
   disconnectVault();
-  const mine: Account = { userId };
+  const mine: Account = { userId, username };
   account = mine;
   const { isAvailable, editorUrl } = await fetchEncryption();
   checkSame(mine);
@@ -140,9 +139,10 @@ export async function checkVault(): Promise<void> {
   const mine = currentAccount();
   const header = await fetchVault();
   checkSame(mine);
-  const seen = readEpoch(mine);
-  if (!header && !seen) {
-    setKey(mine, undefined);
+  const memory = readMemory(mine.username);
+  const seen = header || !memory.isOff ? memory.epoch : 0;
+  // With a key, only its proof ends encryption.
+  if (!header && !seen && !mine.key) {
     publish({ lock: "off", header, doubt: undefined, waiting: [] });
     return;
   }
@@ -157,12 +157,14 @@ export async function checkVault(): Promise<void> {
         : module.standingWithoutKey(seen, text)
     ) as Vault["lock"];
     if (lock === "open" && header) {
-      localStorage.setItem(epochKey(mine), String(header.epoch));
-    } else {
-      setKey(mine, undefined);
+      writeMemory(mine.username, { epoch: header.epoch, settled: memory.settled });
+    } else if (lock === "off") {
+      const end = retired.find(({ kid }) => kid === mine.key?.kid);
+      const epoch = Math.max(memory.epoch, end?.epoch ?? 0) + 1;
+      writeMemory(mine.username, { epoch, isOff: true });
     }
-    if (lock === "off") {
-      localStorage.removeItem(epochKey(mine));
+    if (lock !== "open") {
+      setKey(mine, undefined);
     }
     publish({ lock, header, doubt: undefined });
   } catch (error) {
@@ -173,7 +175,7 @@ export async function checkVault(): Promise<void> {
 
 /** Believes the server from here on, because the person knows why its answer changed. */
 export async function settleDoubt(): Promise<void> {
-  localStorage.removeItem(epochKey(currentAccount()));
+  clearMemory(currentAccount().username);
   await checkVault();
 }
 
@@ -188,7 +190,7 @@ async function openKey(kind: UnlockKind, secret: string): Promise<void> {
   checkSame(mine);
   if (header) {
     const text = JSON.stringify(header);
-    const key = attempt(() => Key.unlock(text, kind, secret, readEpoch(mine)));
+    const key = attempt(() => Key.unlock(text, kind, secret, readMemory(mine.username).epoch));
     setKey(mine, key);
   }
   await checkVault();
@@ -272,7 +274,7 @@ export async function startVault(
 ): Promise<void> {
   const mine = currentAccount();
   const { Vault: Key } = await loadModule();
-  const epoch = await fetchNextEpoch();
+  const epoch = Math.max(await fetchNextEpoch(), readMemory(mine.username).epoch);
   const key = Key.generate();
   const { stays } = session.password;
   try {
@@ -289,6 +291,12 @@ export async function startVault(
   checkSame(mine);
   setKey(mine, key);
   await checkVault();
+  if (vault.lock !== "open") {
+    throw refusal(
+      "The server does not keep the key of your files, so nothing was encrypted.",
+      "ENCRYPTION_DENIED"
+    );
+  }
   await finishUnlock();
 }
 
@@ -310,6 +318,25 @@ export function setWaiting(waiting: string[]): void {
   if (waiting.join("\n") !== vault.waiting.join("\n")) {
     publish({ waiting });
   }
+}
+
+/** Whether everything was encrypted with this key before. */
+export function isSettled(): boolean {
+  return readMemory(currentAccount().username).settled === requireKey().kid;
+}
+
+export function noteSettled(isDone: boolean): void {
+  const { username } = currentAccount();
+  const settled = isDone ? requireKey().kid : undefined;
+  writeMemory(username, { ...readMemory(username), settled });
+}
+
+export function noteArrived(name: string): void {
+  publish({ arrived: [...vault.arrived, name] });
+}
+
+export function dismissArrived(): void {
+  publish({ arrived: [] });
 }
 
 const isMine = (userId: string) => account?.userId === userId;
