@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
+use futures_util::future::try_join_all;
 use inkspace_api::helpers::bootstrap::ApiContext;
 use inkspace_api::helpers::serve::{Limits, serve as serve_app};
 use inkspace_api::helpers::setup::add_secrets;
@@ -77,38 +78,38 @@ async fn serve(context: ApiContext) -> Result<(), BoxError> {
         stopped(stop.subscribe()),
     );
     let wopi_port = config.editor.as_ref().map(|editor| editor.wopi_port);
-    let wopi = match apps.wopi.zip(wopi_port) {
-        Some((app, port)) => {
-            let listener = TcpListener::bind((config.host.as_str(), port)).await?;
-            Some(serve_app(
-                listener,
-                app,
-                Limits::default(),
-                stopped(stop.subscribe()),
-            ))
-        }
-        None => None,
-    };
+    let editor_port = config.browser_editor.as_ref().map(|editor| editor.port);
+    let mut others = Vec::new();
+    for (app, port) in [
+        apps.wopi.zip(wopi_port),
+        apps.browser_editor.zip(editor_port),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let listener = TcpListener::bind((config.host.as_str(), port)).await?;
+        others.push(serve_app(
+            listener,
+            app,
+            Limits::default(),
+            stopped(stop.subscribe()),
+        ));
+    }
     tracing::info!(
         host = config.host,
         port = config.port,
         wopi_port,
+        editor_port,
         environment = %config.environment,
         "api.server.listening"
     );
 
-    let wopi = async {
-        match wopi {
-            Some(wopi) => wopi.await,
-            None => Ok(()),
-        }
-    };
     let signal = async {
         shutdown().await;
         let _ = stop.send(());
     };
-    let (api, wopi, ()) = tokio::join!(api, wopi, signal);
-    api.and(wopi)?;
+    let (api, others, ()) = tokio::join!(api, try_join_all(others), signal);
+    api.and(others.map(drop))?;
 
     db.close().await;
     tracing::info!("api.server.stopped");

@@ -7,7 +7,7 @@ use crate::domains::library::{
 use crate::error::UNAVAILABLE;
 use crate::ports::accounts::Caller;
 use crate::testing::{
-    ClearCipher, Connections, FakeAccounts, FakeCloud, FakeLocalFiles, Files, bytes,
+    ClearCipher, Connections, FakeAccounts, FakeCloud, FakeEncryption, FakeLocalFiles, Files, bytes,
 };
 
 struct World {
@@ -44,7 +44,11 @@ fn world() -> World {
     World {
         mine,
         cloud,
-        service: LibraryService::new(catalog, connections.clone()),
+        service: LibraryService::new(
+            catalog,
+            connections.clone(),
+            Arc::new(FakeEncryption::default()),
+        ),
         connections,
         ada: FakeAccounts::default().add("ada"),
     }

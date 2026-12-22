@@ -18,6 +18,7 @@ use crate::domains::library::{
     extension,
 };
 use crate::ports::accounts::{Accounts, Caller};
+use crate::ports::encryption::Encryption;
 use crate::shared::errors::{DomainError, DomainResult};
 use crate::shared::keyed_locks::KeyedLocks;
 
@@ -63,6 +64,7 @@ pub struct EditService {
     pub(super) spool: Arc<dyn SpoolStore>,
     pub(super) accounts: Arc<dyn Accounts>,
     connections: Arc<ConnectionService>,
+    encryption: Arc<dyn Encryption>,
     editor: Option<Arc<dyn Editor>>,
     /// Requests about one document wait for each other.
     turns: KeyedLocks<Uuid>,
@@ -75,6 +77,7 @@ impl EditService {
         catalog: Arc<SourceCatalog>,
         connections: Arc<ConnectionService>,
         accounts: Arc<dyn Accounts>,
+        encryption: Arc<dyn Encryption>,
         spool: Arc<dyn SpoolStore>,
         editor: Option<Arc<dyn Editor>>,
     ) -> Self {
@@ -84,6 +87,7 @@ impl EditService {
             spool,
             accounts,
             connections,
+            encryption,
             editor,
             turns: KeyedLocks::default(),
             opening: KeyedLocks::default(),
@@ -100,6 +104,9 @@ impl EditService {
             DomainError::unavailable("No editor is set up on this server.", "EDITOR_NOT_SET_UP")
         })?;
         let source = self.catalog.find(caller, source_id).await?;
+        if source.info().kind == SourceKind::MyFiles {
+            self.encryption.admit(caller.user_id, None).await?;
+        }
         let entry = source.stat(path).await?;
         if entry.kind().is_none() {
             return Err(not_supported());
@@ -266,20 +273,48 @@ impl EditService {
             if open.source != source || open.owner != Some(caller.user_id) {
                 continue;
             }
-            let Ok((_turn, mut edit)) = self.take(open.id).await else {
-                continue;
-            };
-            if edit.is_live() || edit.unsaved.is_some() {
+            if !self.finish(caller, open.id).await? {
                 return Err(DomainError::business_rule(
                     "A document from this account is still open or has unsaved changes. Close it \
                      first.",
                     "CONNECTION_IN_USE",
                 ));
             }
-            self.close(caller, &mut edit).await;
-            self.store(&edit, None).await?;
         }
         self.connections.disconnect(caller, connection).await
+    }
+
+    /// Makes sure that no editor window still works on a file of this person.
+    pub async fn settle(
+        &self,
+        caller: &Caller,
+        source: &SourceId,
+        path: &DocumentPath,
+    ) -> DomainResult<()> {
+        let owner = Some(caller.user_id);
+        let open = self.repository.find_open(owner, source, path).await?;
+        if let Some(edit) = open
+            && !self.finish(caller, edit.id).await?
+        {
+            return Err(DomainError::business_rule(
+                format!("'{path}' is still open or has unsaved changes. Close it first."),
+                "DOCUMENT_IN_USE",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Closes the edit unless a window or changes that wait still need it.
+    async fn finish(&self, caller: &Caller, id: Uuid) -> DomainResult<bool> {
+        let Ok((_turn, mut edit)) = self.take(id).await else {
+            return Ok(true);
+        };
+        if edit.is_live() || edit.unsaved.is_some() {
+            return Ok(false);
+        }
+        self.close(caller, &mut edit).await;
+        self.store(&edit, None).await?;
+        Ok(true)
     }
 
     /// Delivers changes that wait, and closes documents nobody has open. Run it every minute.

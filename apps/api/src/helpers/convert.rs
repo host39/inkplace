@@ -4,13 +4,13 @@ use std::time::SystemTime;
 
 use inkspace_contracts::{
     AccessDto, AccessNotice, CloudServerDto, ConflictChoiceDto, ConnectionDto, DocumentKindDto,
-    DocumentsDto, EditDto, EntryDto, OpenEditDto, PlaceDto, SignInMethodDto, SourceDto,
-    SourceKindDto, SourceStatusDto, StartedSignInDto, UnsavedDto, UnsavedReasonDto,
+    DocumentsDto, EditDto, EncryptedFileDto, EntryDto, OpenEditDto, PlaceDto, SignInMethodDto,
+    SourceDto, SourceKindDto, SourceStatusDto, StartedSignInDto, UnsavedDto, UnsavedReasonDto,
 };
 use inkspace_core::{
     Access, CloudServer, ConflictChoice, Connection, DocumentKind, DocumentPath, DomainError, Edit,
-    Entry, Found, Listing, OpenEdit, SignInMethod, SourceId, SourceInfo, SourceKind, StartedSignIn,
-    UnsavedReason, ViewReason,
+    EncryptedFile, Entry, Found, Listing, OpenEdit, SignInMethod, SourceId, SourceInfo, SourceKind,
+    StartedSignIn, UnsavedReason, ViewReason,
 };
 use jiff::Timestamp;
 
@@ -210,5 +210,14 @@ pub fn conflict_choice(choice: ConflictChoiceDto) -> ConflictChoice {
         ConflictChoiceDto::Overwrite => ConflictChoice::Overwrite,
         ConflictChoiceDto::Copy => ConflictChoice::Copy,
         ConflictChoiceDto::Discard => ConflictChoice::Discard,
+    }
+}
+
+pub fn encrypted_file(file: EncryptedFile) -> EncryptedFileDto {
+    EncryptedFileDto {
+        id: file.id.to_string(),
+        revision: file.revision,
+        kid: file.record.kid,
+        sealed: file.record.sealed,
     }
 }

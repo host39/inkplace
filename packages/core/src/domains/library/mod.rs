@@ -13,5 +13,5 @@ pub use crate::domains::library::repositories::{
     ByteStream, DocumentFilter, LocalFiles, Locking, OpenFile, Replace, Source,
 };
 pub use crate::domains::library::services::{
-    Found, LibraryService, Listing, SourceCatalog, SourceStatus,
+    Found, LibraryService, Listing, SourceCatalog, SourceStatus, check_document,
 };

@@ -21,6 +21,7 @@ use crate::domains::connections::{
 use crate::domains::editing::{
     Edit, EditGrant, EditRepository, Editor, EditorAction, SpoolStore, Spooled,
 };
+use crate::domains::encrypted::{EncryptedFile, EncryptedFileRepository};
 use crate::domains::library::error::{
     changed, exists, locked, missing, sign_in_expired, unavailable,
 };
@@ -29,6 +30,7 @@ use crate::domains::library::{
     Source, SourceId, SourceInfo, SourceKind,
 };
 use crate::ports::accounts::{Account, Accounts, Caller};
+use crate::ports::encryption::Encryption;
 use crate::ports::secret_cipher::SecretCipher;
 use crate::shared::errors::{DomainError, DomainResult};
 
@@ -341,6 +343,68 @@ impl EditRepository for Edits {
     async fn purge(&self, closed_before: SystemTime) -> DomainResult<()> {
         lock(&self.edits).retain(|edit| edit.closed_at.is_none_or(|at| at >= closed_before));
         Ok(())
+    }
+}
+
+/// Accounts that turned encryption on, with the id of their key.
+#[derive(Default)]
+pub struct FakeEncryption(Mutex<BTreeMap<Uuid, String>>);
+
+impl FakeEncryption {
+    pub fn turn_on(&self, user_id: Uuid, kid: &str) {
+        lock(&self.0).insert(user_id, kid.to_owned());
+    }
+}
+
+#[async_trait]
+impl Encryption for FakeEncryption {
+    async fn admit(&self, user_id: Uuid, kid: Option<&str>) -> DomainResult<()> {
+        if lock(&self.0).get(&user_id).map(String::as_str) == kid {
+            Ok(())
+        } else {
+            Err(DomainError::business_rule("Not this key.", "NOT_ADMITTED"))
+        }
+    }
+}
+
+/// Encrypted files in memory.
+#[derive(Default)]
+pub struct EncryptedFiles(Mutex<Vec<EncryptedFile>>);
+
+#[async_trait]
+impl EncryptedFileRepository for EncryptedFiles {
+    async fn list(&self, user_id: Uuid) -> DomainResult<Vec<EncryptedFile>> {
+        let mut files = lock(&self.0).clone();
+        files.retain(|file| file.user_id == user_id);
+        Ok(files)
+    }
+
+    async fn find(&self, user_id: Uuid, id: Uuid) -> DomainResult<Option<EncryptedFile>> {
+        let files = self.list(user_id).await?;
+        Ok(files.into_iter().find(|file| file.id == id))
+    }
+
+    async fn save(&self, file: &EncryptedFile) -> DomainResult<bool> {
+        let mut files = lock(&self.0);
+        let same = |known: &EncryptedFile| known.user_id == file.user_id && known.id == file.id;
+        let before = files.iter().find(|known| same(known));
+        if before.map_or(0, |known| known.revision) + 1 != file.revision {
+            return Ok(false);
+        }
+        files.retain(|known| !same(known));
+        files.push(file.clone());
+        Ok(true)
+    }
+
+    async fn delete(&self, user_id: Uuid, id: Uuid, revision: i64) -> DomainResult<bool> {
+        let mut files = lock(&self.0);
+        let before = files.len();
+        files.retain(|file| (file.user_id, file.id, file.revision) != (user_id, id, revision));
+        Ok(files.len() < before)
+    }
+
+    async fn list_content(&self) -> DomainResult<Vec<Uuid>> {
+        Ok(lock(&self.0).iter().map(|file| file.content_id).collect())
     }
 }
 

@@ -7,10 +7,13 @@ use std::time::Duration;
 
 use inkspace_cloud::Cloud;
 use inkspace_core::{
-    BoxError, ConnectionService, EditService, Editor, LibraryService, SourceCatalog,
+    BoxError, ConnectionService, EditService, Editor, EncryptedFileService, Encryption,
+    LibraryService, SourceCatalog,
 };
 use inkspace_database::operations::migrate;
-use inkspace_database::{DbPool, Env, SqlxConnectionRepository, SqlxEditRepository};
+use inkspace_database::{
+    DbPool, Env, SqlxConnectionRepository, SqlxEditRepository, SqlxEncryptedFileRepository,
+};
 use inkspace_editor::WopiEditor;
 use inkspace_logger::LoggerOptions;
 use inkspace_storage::{DiskSpool, LocalStore};
@@ -18,12 +21,15 @@ use rsauth::{AuthConfig, RsAuth};
 
 use crate::config::{AppConfig, Sources};
 use crate::helpers::auth::Directory;
+use crate::helpers::encryption::Vaults;
 use crate::{AppDependencies, Apps, create_apps};
 
 /// How often expired sessions and old sign-in failures are deleted.
 const PURGE_INTERVAL: Duration = Duration::from_secs(60 * 60);
 /// How often changes that wait are tried again and closed documents are tidied up.
 const SWEEP_INTERVAL: Duration = Duration::from_secs(60);
+/// How often content that no encrypted file uses is deleted.
+const CONTENT_SWEEP_INTERVAL: Duration = Duration::from_secs(60 * 60);
 
 pub struct ApiContext {
     pub config: AppConfig,
@@ -56,6 +62,7 @@ impl ApiContext {
         let dependencies = wire(config.clone(), sources, db.clone(), auth.clone())?;
         tokio::spawn(purge(auth));
         tokio::spawn(sweep(Arc::clone(&dependencies.edits)));
+        tokio::spawn(sweep_content(Arc::clone(&dependencies.encrypted)));
 
         let apps = create_apps(dependencies);
         Ok(Self { config, apps, db })
@@ -112,21 +119,35 @@ fn wire(
             None
         }
     };
+    // Sealing makes a file a little larger.
+    let max_sealed_size = config.max_file_size + config.max_file_size / 1024 + 1024;
+    let contents = DiskSpool::open(config.data_dir.join("encrypted"), max_sealed_size)?;
+    let encryption: Arc<dyn Encryption> = Arc::new(Vaults::new(&auth));
     let edits = Arc::new(EditService::new(
         Arc::new(SqlxEditRepository::new(db.clone())),
         Arc::clone(&catalog),
         Arc::clone(&connections),
         Arc::new(Directory(Arc::clone(auth.service()))),
+        Arc::clone(&encryption),
         Arc::new(spool),
         editor.clone().map(|editor| editor as Arc<dyn Editor>),
     ));
+    let encrypted = Arc::new(EncryptedFileService::new(
+        Arc::new(SqlxEncryptedFileRepository::new(db.clone())),
+        Arc::new(contents),
+        Arc::clone(&encryption),
+        Arc::clone(&catalog),
+        Arc::clone(&edits),
+    ));
+    let library = LibraryService::new(catalog, Arc::clone(&connections), encryption);
     Ok(AppDependencies {
-        library: Arc::new(LibraryService::new(catalog, Arc::clone(&connections))),
+        library: Arc::new(library),
         config,
         db,
         auth,
         connections,
         edits,
+        encrypted,
         editor,
     })
 }
@@ -149,6 +170,16 @@ async fn sweep(edits: Arc<EditService>) {
         every.tick().await;
         if let Err(error) = edits.sweep().await {
             tracing::warn!(error = %error, "api.edits.sweep.failed");
+        }
+    }
+}
+
+async fn sweep_content(encrypted: Arc<EncryptedFileService>) {
+    let mut hourly = tokio::time::interval(CONTENT_SWEEP_INTERVAL);
+    loop {
+        hourly.tick().await;
+        if let Err(error) = encrypted.sweep().await {
+            tracing::warn!(error = %error, "api.encrypted.sweep.failed");
         }
     }
 }

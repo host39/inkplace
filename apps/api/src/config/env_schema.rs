@@ -34,6 +34,8 @@ pub struct AppConfig {
     pub max_file_size: u64,
     /// `None` without `EDITOR_URL`. Then documents can be stored but not opened.
     pub editor: Option<EditorConfig>,
+    /// `None` without `BROWSER_EDITOR_DIR`. Then encrypted documents can only be downloaded.
+    pub browser_editor: Option<BrowserEditorConfig>,
     pub db: DbConfig,
 }
 
@@ -42,6 +44,21 @@ pub struct EditorConfig {
     /// Where the WOPI endpoints listen.
     pub wopi_port: u16,
     pub wopi: WopiEditorConfig,
+}
+
+/// The editor for documents that the server cannot read.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BrowserEditorConfig {
+    /// What `scripts/install-browser-editor.sh` made.
+    pub folder: PathBuf,
+    pub port: u16,
+    /// Where browsers reach that port.
+    pub public_url: Url,
+}
+
+impl BrowserEditorConfig {
+    /// The release of the editor that `host.js` works with.
+    pub const VERSION: &str = "9.3.2.3";
 }
 
 impl AppConfig {
@@ -74,6 +91,7 @@ impl AppConfig {
         }
         let max_file_mb = parser.parse_or::<u32>("MAX_FILE_MB", 100);
         let editor = editor(&mut parser);
+        let browser_editor = browser_editor(&mut parser);
 
         if port == 0 {
             parser.reject("PORT");
@@ -101,6 +119,7 @@ impl AppConfig {
             cipher,
             max_file_size: u64::from(max_file_mb) * 1024 * 1024,
             editor,
+            browser_editor,
             db: DbConfig::parse(env)?,
         })
     }
@@ -133,6 +152,24 @@ fn editor(parser: &mut EnvParser<'_>) -> Option<EditorConfig> {
                 .trim_end_matches('/')
                 .to_owned(),
         },
+    })
+}
+
+fn browser_editor(parser: &mut EnvParser<'_>) -> Option<BrowserEditorConfig> {
+    let folder = PathBuf::from(parser.optional("BROWSER_EDITOR_DIR")?);
+    let folder = folder.join(BrowserEditorConfig::VERSION);
+    if !folder.is_dir() {
+        parser.reject("BROWSER_EDITOR_DIR");
+    }
+    let port = parser.parse_or::<u16>("BROWSER_EDITOR_PORT", 3002);
+    if port == 0 {
+        parser.reject("BROWSER_EDITOR_PORT");
+    }
+    let default = format!("http://localhost:{port}");
+    Some(BrowserEditorConfig {
+        folder,
+        port,
+        public_url: url(parser, "BROWSER_EDITOR_URL", &default),
     })
 }
 

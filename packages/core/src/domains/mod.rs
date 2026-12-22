@@ -2,4 +2,5 @@
 
 pub mod connections;
 pub mod editing;
+pub mod encrypted;
 pub mod library;
