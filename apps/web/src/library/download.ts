@@ -1,13 +1,17 @@
 import type { PlaceDto } from "@inkspace/contracts";
-import { fetchContent } from "@web/api/routes/documents";
+import { fetchContent } from "@web/library/documents";
 import { fileName } from "@web/library/files";
 
 /** Saves a file on the device. The request needs the session, so a plain link will not do. */
 export async function downloadFile(place: PlaceDto): Promise<void> {
-  const url = URL.createObjectURL(await fetchContent(place));
+  saveOnDevice(await fetchContent(place), fileName(place.path));
+}
+
+export function saveOnDevice(content: Blob, name: string): void {
+  const url = URL.createObjectURL(content);
   const link = document.createElement("a");
   link.href = url;
-  link.download = fileName(place.path);
+  link.download = name;
   link.click();
   // The browser reads the address after the click returns.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);

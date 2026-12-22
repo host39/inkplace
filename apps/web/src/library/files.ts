@@ -22,11 +22,26 @@ export const KIND_NAMES: Record<DocumentKindDto, KindNames> = {
 };
 
 /** The files the API takes (`DocumentKind` in `packages/core`). */
-export const ACCEPTED_FILES = [
-  ".doc,.docm,.docx,.dot,.dotm,.dotx,.fodt,.odt,.ott,.rtf",
-  ".csv,.fods,.ods,.ots,.xls,.xlsb,.xlsm,.xlsx,.xlt,.xltm,.xltx",
-  ".fodp,.odp,.otp,.pot,.potm,.potx,.pps,.ppsm,.ppsx,.ppt,.pptm,.pptx",
-].join(",");
+const EXTENSIONS: Record<DocumentKindDto, string[]> = {
+  document: ["doc", "docm", "docx", "dot", "dotm", "dotx", "fodt", "odt", "ott", "rtf"],
+  spreadsheet: [
+    ...["csv", "fods", "ods", "ots"],
+    ...["xls", "xlsb", "xlsm", "xlsx", "xlt", "xltm", "xltx"],
+  ],
+  presentation: [
+    ...["fodp", "odp", "otp", "pot", "potm", "potx"],
+    ...["pps", "ppsm", "ppsx", "ppt", "pptm", "pptx"],
+  ],
+};
+
+export const ACCEPTED_FILES = KINDS.flatMap((kind) => EXTENSIONS[kind])
+  .map((extension) => `.${extension}`)
+  .join(",");
+
+export function kindOf(name: string): DocumentKindDto | undefined {
+  const extension = splitName(name).extension.toLowerCase();
+  return KINDS.find((kind) => EXTENSIONS[kind].includes(extension));
+}
 
 /** `Plan.v2.docx` is `Plan.v2` and `docx`. */
 export function splitName(name: string): { stem: string; extension: string } {
@@ -47,6 +62,17 @@ export function parentPath(path: string): string {
 
 export function joinPath(folder: string, name: string): string {
   return folder ? `${folder}/${name}` : name;
+}
+
+/** `Plan.docx`, or `Plan (2).docx` when there is one already. */
+export function freePath(path: string, isTaken: (path: string) => boolean): string {
+  const { stem, extension } = splitName(fileName(path));
+  const ending = extension && `.${extension}`;
+  let free = path;
+  for (let count = 2; isTaken(free); count++) {
+    free = joinPath(parentPath(path), `${stem} (${count})${ending}`);
+  }
+  return free;
 }
 
 /** `Nextcloud › Projects › Homelab` */
@@ -90,6 +116,9 @@ export function sortEntries(entries: readonly EntryDto[], order: SortOrder): Ent
     );
   });
 }
+
+/** The id of the source with the person's own files (`SourceId` in `packages/core`). */
+export const MY_FILES = "my-files";
 
 /** Whether Inkspace may delete files there. Other sources have a bin of their own. */
 export function canDeleteFrom(source: SourceDto | undefined): boolean {

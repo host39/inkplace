@@ -25,9 +25,15 @@ export const SourceTroubles: FC<SourceTroublesProps> = ({ statuses, onRetry }) =
                 Sign In Again
               </Button>
             )}
-            <Button variant="secondary" onClick={onRetry}>
-              Try Again
-            </Button>
+            {code === "LOCKED" ? (
+              <Button variant="secondary" onClick={() => openDialog({ type: "unlock" })}>
+                Unlock
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={onRetry}>
+                Try Again
+              </Button>
+            )}
           </>
         }
       >

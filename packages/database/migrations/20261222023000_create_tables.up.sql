@@ -69,3 +69,21 @@ CREATE TABLE edit_grants (
 );
 
 CREATE INDEX edit_grants_edit_id_idx ON edit_grants (edit_id);
+
+-- My files of accounts that are encrypted end to end. Names, sizes and times are in the sealed record.
+CREATE TABLE encrypted_files (
+  revision   bigint NOT NULL,
+  -- Without its vault nobody could read a file again. So a vault with files cannot be deleted.
+  user_id    uuid   NOT NULL REFERENCES auth.vaults (user_id),
+  -- Chosen by the browser.
+  id         uuid   NOT NULL,
+  -- The file in the encrypted folder.
+  content_id uuid   NOT NULL,
+  -- The key that sealed the record and the content.
+  kid        text   NOT NULL,
+  sealed     text   NOT NULL,
+  CONSTRAINT encrypted_files_pkey PRIMARY KEY (user_id, id),
+  CONSTRAINT encrypted_files_content_id_key UNIQUE (content_id),
+  -- Deleting an account deletes its files too.
+  CONSTRAINT encrypted_files_account_fkey FOREIGN KEY (user_id) REFERENCES auth.users (id) ON DELETE CASCADE
+);

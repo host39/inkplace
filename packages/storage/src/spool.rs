@@ -63,7 +63,12 @@ impl SpoolStore for DiskSpool {
     }
 
     async fn open(&self, id: Uuid) -> DomainResult<ByteStream> {
-        let file = tokio::fs::File::open(self.path(id)).await.map_err(failed)?;
+        let file = match tokio::fs::File::open(self.path(id)).await {
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                return Err(DomainError::not_found("Content", id));
+            }
+            opened => opened.map_err(failed)?,
+        };
         Ok(Box::pin(ReaderStream::new(file)))
     }
 

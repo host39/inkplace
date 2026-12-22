@@ -22,6 +22,7 @@ export function settingsItems(role: UserRole): NavigationItem[] {
   const items: NavigationItem[] = [
     { to: path.settings, label: "General", icon: "settings" },
     { to: path.account, label: "Account", icon: "person" },
+    { to: path.encryption, label: "Encryption", icon: "lock" },
   ];
   return role === "administrator"
     ? [...items, { to: path.people, label: "People", icon: "people" }]

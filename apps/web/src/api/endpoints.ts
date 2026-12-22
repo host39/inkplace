@@ -13,6 +13,12 @@ const API = {
   edits: "/api/edits",
   edit: (id: string) => `/api/edits/${encodeURIComponent(id)}`,
   resolveEdit: (id: string) => `/api/edits/${encodeURIComponent(id)}/resolve`,
+  encryption: "/api/encryption",
+  encryptedContent: "/api/encrypted-content",
+  encryptedFiles: "/api/encrypted-files",
+  encryptedFile: (id: string) => `/api/encrypted-files/${id}`,
+  encryptedFileContent: (id: string) => `/api/encrypted-files/${id}/content`,
+  restoredFile: (id: string) => `/api/encrypted-files/${id}/restore`,
   /** Where RSAuth's routes are mounted. */
   accounts: (route: string) => `/api${route}`,
 };

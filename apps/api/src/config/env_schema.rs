@@ -34,6 +34,8 @@ pub struct AppConfig {
     pub max_file_size: u64,
     /// `None` without `EDITOR_URL`. Then documents can be stored but not opened.
     pub editor: Option<EditorConfig>,
+    /// `None` without `BROWSER_EDITOR_DIR`. Then encrypted documents can only be downloaded.
+    pub browser_editor: Option<BrowserEditorConfig>,
     pub db: DbConfig,
 }
 
@@ -42,6 +44,21 @@ pub struct EditorConfig {
     /// Where the WOPI endpoints listen.
     pub wopi_port: u16,
     pub wopi: WopiEditorConfig,
+}
+
+/// The editor for documents that the server cannot read.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BrowserEditorConfig {
+    /// What `scripts/install-browser-editor.sh` made.
+    pub folder: PathBuf,
+    pub port: u16,
+    /// Where browsers reach that port.
+    pub public_url: Url,
+}
+
+impl BrowserEditorConfig {
+    /// The release of the editor that `host.js` works with.
+    pub const VERSION: &str = "9.3.2.3";
 }
 
 impl AppConfig {
@@ -74,9 +91,17 @@ impl AppConfig {
         }
         let max_file_mb = parser.parse_or::<u32>("MAX_FILE_MB", 100);
         let editor = editor(&mut parser);
+        let browser_editor = browser_editor(&mut parser);
 
         if port == 0 {
             parser.reject("PORT");
+        }
+        // Only an address of its own keeps the editor away from the keys of the web app, and its
+        // pages do not work below a path.
+        if browser_editor.as_ref().is_some_and(|editor| {
+            editor.public_url.origin() == app_url.origin() || editor.public_url.path() != "/"
+        }) {
+            parser.reject("BROWSER_EDITOR_URL");
         }
         // One bad entry refuses the whole list, so a typo never narrows or widens it unnoticed.
         if cors_allowed_origins.len() != cors_entries.len() {
@@ -101,6 +126,7 @@ impl AppConfig {
             cipher,
             max_file_size: u64::from(max_file_mb) * 1024 * 1024,
             editor,
+            browser_editor,
             db: DbConfig::parse(env)?,
         })
     }
@@ -133,6 +159,24 @@ fn editor(parser: &mut EnvParser<'_>) -> Option<EditorConfig> {
                 .trim_end_matches('/')
                 .to_owned(),
         },
+    })
+}
+
+fn browser_editor(parser: &mut EnvParser<'_>) -> Option<BrowserEditorConfig> {
+    let folder = PathBuf::from(parser.optional("BROWSER_EDITOR_DIR")?);
+    let folder = folder.join(BrowserEditorConfig::VERSION);
+    if !folder.is_dir() {
+        parser.reject("BROWSER_EDITOR_DIR");
+    }
+    let port = parser.parse_or::<u16>("BROWSER_EDITOR_PORT", 3002);
+    if port == 0 {
+        parser.reject("BROWSER_EDITOR_PORT");
+    }
+    let default = format!("http://localhost:{port}");
+    Some(BrowserEditorConfig {
+        folder,
+        port,
+        public_url: url(parser, "BROWSER_EDITOR_URL", &default),
     })
 }
 
@@ -224,6 +268,30 @@ mod tests {
                 .expect_err("refused");
             assert_eq!(error.fields, ["SECRET_KEY"]);
         }
+    }
+
+    #[test]
+    fn the_browser_editor_needs_an_address_of_its_own() {
+        let folder = tempfile::tempdir().expect("folder");
+        let dir = folder.path().to_str().expect("text");
+        let parse = |url: &str| {
+            AppConfig::parse(&env(&[
+                ("ENVIRONMENT", "local"),
+                ("APP_URL", "https://ink.example"),
+                ("BROWSER_EDITOR_DIR", dir),
+                ("BROWSER_EDITOR_URL", url),
+            ]))
+        };
+        let missing = parse("https://documents.example").expect_err("not installed");
+        assert_eq!(missing.fields, ["BROWSER_EDITOR_DIR"]);
+
+        std::fs::create_dir(folder.path().join(BrowserEditorConfig::VERSION)).expect("folder");
+        for url in ["https://ink.example", "https://documents.example/editor"] {
+            let refused = parse(url).expect_err(url);
+            assert_eq!(refused.fields, ["BROWSER_EDITOR_URL"]);
+        }
+        let config = parse("https://documents.example").expect("valid");
+        assert_eq!(config.browser_editor.expect("editor").port, 3002);
     }
 
     #[test]

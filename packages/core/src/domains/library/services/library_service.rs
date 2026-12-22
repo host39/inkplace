@@ -14,6 +14,7 @@ use crate::domains::library::repositories::{
 };
 use crate::domains::library::services::SourceCatalog;
 use crate::ports::accounts::Caller;
+use crate::ports::encryption::Encryption;
 use crate::shared::errors::{DomainError, DomainResult};
 
 /// How long the combined list waits for one source.
@@ -45,13 +46,19 @@ pub struct Listing {
 pub struct LibraryService {
     catalog: Arc<SourceCatalog>,
     connections: Arc<ConnectionService>,
+    encryption: Arc<dyn Encryption>,
 }
 
 impl LibraryService {
-    pub fn new(catalog: Arc<SourceCatalog>, connections: Arc<ConnectionService>) -> Self {
+    pub fn new(
+        catalog: Arc<SourceCatalog>,
+        connections: Arc<ConnectionService>,
+        encryption: Arc<dyn Encryption>,
+    ) -> Self {
         Self {
             catalog,
             connections,
+            encryption,
         }
     }
 
@@ -131,7 +138,7 @@ impl LibraryService {
         source: &SourceId,
         path: &DocumentPath,
     ) -> DomainResult<OpenFile> {
-        document(path)?;
+        check_document(path)?;
         self.catalog.find(caller, source).await?.read(path).await
     }
 
@@ -144,9 +151,12 @@ impl LibraryService {
         content: ByteStream,
         size: u64,
     ) -> DomainResult<Entry> {
-        document(path)?;
+        check_document(path)?;
         let source = self.catalog.find(caller, source).await?;
         writable(source.as_ref())?;
+        if source.info().kind == SourceKind::MyFiles {
+            self.encryption.admit(caller.user_id, None).await?;
+        }
         source
             .write(path, content, size, Replace::Never, None)
             .await
@@ -160,7 +170,7 @@ impl LibraryService {
         source: &SourceId,
         path: &DocumentPath,
     ) -> DomainResult<()> {
-        document(path)?;
+        check_document(path)?;
         let source = self.catalog.find(caller, source).await?;
         if source.info().kind != SourceKind::MyFiles {
             return Err(DomainError::forbidden(format!(
@@ -194,7 +204,7 @@ impl LibraryService {
         for source in sources {
             match locate(source.as_ref(), link).await {
                 Ok(Some(entry)) => {
-                    document(&entry.path)?;
+                    check_document(&entry.path)?;
                     return Ok(Found {
                         source: source.info().id.clone(),
                         entry,
@@ -224,7 +234,7 @@ async fn locate(source: &dyn Source, link: &str) -> DomainResult<Option<Entry>> 
 }
 
 /// Refuses paths no editor opens.
-fn document(path: &DocumentPath) -> DomainResult<()> {
+pub fn check_document(path: &DocumentPath) -> DomainResult<()> {
     if DocumentKind::of(path.name()).is_some() {
         Ok(())
     } else {

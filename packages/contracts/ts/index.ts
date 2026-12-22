@@ -10,6 +10,9 @@ import type { ConnectionDto } from "@contracts/generated/ConnectionDto";
 import type { DocumentKindDto } from "@contracts/generated/DocumentKindDto";
 import type { DocumentsDto } from "@contracts/generated/DocumentsDto";
 import type { EditDto } from "@contracts/generated/EditDto";
+import type { EncryptedContentDto } from "@contracts/generated/EncryptedContentDto";
+import type { EncryptedFileDto } from "@contracts/generated/EncryptedFileDto";
+import type { EncryptionDto } from "@contracts/generated/EncryptionDto";
 import type { EntryDto } from "@contracts/generated/EntryDto";
 import type { ErrorResponse } from "@contracts/generated/ErrorResponse";
 import type { HealthResponse } from "@contracts/generated/HealthResponse";
@@ -36,6 +39,9 @@ export type { DetailsResponse } from "@contracts/generated/DetailsResponse";
 export type { DocumentKindDto } from "@contracts/generated/DocumentKindDto";
 export type { DocumentsDto } from "@contracts/generated/DocumentsDto";
 export type { EditDto } from "@contracts/generated/EditDto";
+export type { EncryptedContentDto } from "@contracts/generated/EncryptedContentDto";
+export type { EncryptedFileDto } from "@contracts/generated/EncryptedFileDto";
+export type { EncryptionDto } from "@contracts/generated/EncryptionDto";
 export type { EntryDto } from "@contracts/generated/EntryDto";
 export type { ErrorResponse } from "@contracts/generated/ErrorResponse";
 export type { FinishSignInRequest } from "@contracts/generated/FinishSignInRequest";
@@ -48,6 +54,7 @@ export type { PollSignInRequest } from "@contracts/generated/PollSignInRequest";
 export type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 export type { ResolveEditRequest } from "@contracts/generated/ResolveEditRequest";
 export type { ResolveLinkRequest } from "@contracts/generated/ResolveLinkRequest";
+export type { SaveEncryptedFileRequest } from "@contracts/generated/SaveEncryptedFileRequest";
 export type { SignInMethodDto } from "@contracts/generated/SignInMethodDto";
 export type { SignInResult } from "@contracts/generated/SignInResult";
 export type { SourceDto } from "@contracts/generated/SourceDto";
@@ -197,6 +204,22 @@ export const conflictChoiceSchema = z.enum([
   "copy",
   "discard",
 ]) satisfies z.ZodType<ConflictChoiceDto>;
+
+export const encryptionSchema = z.object({
+  isAvailable: z.boolean(),
+  editorUrl: z.string().optional(),
+}) satisfies z.ZodType<EncryptionDto>;
+
+export const encryptedFileSchema = z.object({
+  id: z.string(),
+  revision: z.number().int(),
+  kid: z.string(),
+  sealed: z.string(),
+}) satisfies z.ZodType<EncryptedFileDto>;
+
+export const encryptedContentSchema = z.object({
+  contentId: z.string(),
+}) satisfies z.ZodType<EncryptedContentDto>;
 
 /** `{ items, total }` list envelope around `item`. */
 export function listResponseSchema<T extends z.ZodType>(item: T) {

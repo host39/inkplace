@@ -3,7 +3,7 @@
 use axum::Json;
 use axum::body::Body;
 use axum::extract::State;
-use axum::http::header::{CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE};
+use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use inkspace_contracts::{
@@ -203,16 +203,7 @@ async fn upload(
 ) -> Result<(StatusCode, Json<DetailsResponse<EntryDto>>), HttpError> {
     let source = SourceId::parse(&source)?;
     let path = DocumentPath::parse(&query.path)?;
-    let size: u64 = headers
-        .get(CONTENT_LENGTH)
-        .and_then(|size| size.to_str().ok()?.parse().ok())
-        .ok_or_else(|| {
-            HttpError::status(
-                StatusCode::LENGTH_REQUIRED,
-                "The size of the file is missing (Content-Length).",
-                "LENGTH_REQUIRED",
-            )
-        })?;
+    let size = transfer::size(&headers)?;
     let content = transfer::content(body);
     let entry = state
         .library

@@ -9,10 +9,10 @@ use axum::body::Body;
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
 use axum::http::{HeaderMap, Method, Request, StatusCode};
 use http_body_util::BodyExt;
-use inkspace_core::testing::{Connections, Edits, FakeCloud};
+use inkspace_core::testing::{Connections, Edits, EncryptedFiles, FakeCloud};
 use inkspace_core::{
-    CloudServer, ConnectionService, EditService, Environment, LibraryService, LogLevel, ServerKind,
-    SourceCatalog,
+    CloudServer, ConnectionService, EditService, EncryptedFileService, Encryption, Environment,
+    LibraryService, LogLevel, ServerKind, SourceCatalog,
 };
 use inkspace_database::{DbConfig, DbSsl};
 use inkspace_editor::{WopiEditor, WopiEditorConfig};
@@ -30,6 +30,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::config::{AppConfig, EditorConfig, Sources};
 use crate::helpers::auth::Directory;
+use crate::helpers::encryption::Vaults;
 use crate::{AppDependencies, Apps, create_apps};
 
 const SETUP_TOKEN: &str = "a-long-enough-setup-token";
@@ -52,6 +53,7 @@ pub fn config() -> AppConfig {
         cipher: AesCipher::parse(SECRET_KEY).expect("key"),
         max_file_size: MAX_FILE_SIZE,
         editor: None,
+        browser_editor: None,
         db: DbConfig {
             host: "127.0.0.1".to_owned(),
             port: 1,
@@ -82,6 +84,7 @@ async fn build(config: AppConfig, disk: &std::path::Path, cloud: Arc<FakeCloud>)
         .setup_token(SETUP_TOKEN)
         .opaque_setup(Fakes::SETUP)
         .registration(Signups::Open)
+        .vault(true)
         .build()
         .expect("valid auth config");
     let auth = RsAuth::builder()
@@ -122,21 +125,36 @@ async fn build(config: AppConfig, disk: &std::path::Path, cloud: Arc<FakeCloud>)
         .editor
         .as_ref()
         .map(|editor| Arc::new(WopiEditor::new(editor.wopi.clone()).expect("editor")));
-    let edits = EditService::new(
+    let contents = DiskSpool::open(disk.join("encrypted"), MAX_FILE_SIZE).expect("contents");
+    let encryption: Arc<dyn Encryption> = Arc::new(Vaults::new(&auth));
+    let edits = Arc::new(EditService::new(
         Arc::new(Edits::default()),
         catalog.clone(),
         connections.clone(),
         Arc::new(Directory(auth.service().clone())),
+        encryption.clone(),
         Arc::new(spool),
         editor.clone().map(|editor| editor as _),
+    ));
+    let encrypted = EncryptedFileService::new(
+        Arc::new(EncryptedFiles::default()),
+        Arc::new(contents),
+        encryption.clone(),
+        catalog.clone(),
+        edits.clone(),
     );
     create_apps(AppDependencies {
         db: inkspace_database::create_pool(&config.db),
         config,
         auth,
-        library: Arc::new(LibraryService::new(catalog, connections.clone())),
+        library: Arc::new(LibraryService::new(
+            catalog,
+            connections.clone(),
+            encryption,
+        )),
         connections,
-        edits: Arc::new(edits),
+        edits,
+        encrypted: Arc::new(encrypted),
         editor,
     })
 }

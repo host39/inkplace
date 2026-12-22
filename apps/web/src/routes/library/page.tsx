@@ -1,8 +1,8 @@
 import type { DocumentKindDto, DocumentsDto } from "@inkspace/contracts";
 import { describeError } from "@web/api/client";
-import { MAX_DOCUMENTS } from "@web/api/routes/documents";
 import Button from "@web/components/Button/Button";
 import { UnsavedList } from "@web/components/Editor/UnsavedList";
+import { WaitingFiles } from "@web/components/Encryption/WaitingFiles";
 import { FileList } from "@web/components/Files/FileList";
 import { SourceBadge } from "@web/components/Icon/SourceBadge";
 import { PageTitle } from "@web/components/Layout/PageTitle";
@@ -15,6 +15,7 @@ import { CreateButton } from "@web/components/Shell/CreateButton";
 import { SourceTroubles } from "@web/components/Sources/SourceTroubles";
 import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
 import { useLibrary } from "@web/library/context";
+import { MAX_DOCUMENTS } from "@web/library/documents";
 import { KIND_NAMES, KINDS, type SortOrder, sortEntries } from "@web/library/files";
 import { useDocuments } from "@web/library/useDocuments";
 import { type FC, useState } from "react";
@@ -31,6 +32,9 @@ const Documents: FC<{ data: DocumentsDto; order: SortOrder; label: string }> = (
   label,
 }) => {
   const { openDialog } = useLibrary();
+  if (data.documents.length === 0 && data.sources.some(({ code }) => code === "LOCKED")) {
+    return null;
+  }
   if (data.documents.length === 0) {
     return (
       <EmptyState title="No Files Yet">
@@ -109,6 +113,7 @@ const LibraryPage: FC<LibraryPageProps> = ({ kind }) => {
           />
         )}
       </div>
+      <WaitingFiles />
       {data && <SourceTroubles statuses={data.sources} onRetry={refresh} />}
       {!!error && (
         <Notice

@@ -4,7 +4,7 @@ Maps each requirement in [requirements.md](requirements.md) to the issue that de
 
 ## Existing Implementation
 
-The API and the web app cover finding, opening, editing and saving documents in My files, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)).
+The API and the web app cover finding, opening, editing and saving documents in My files, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)). People can encrypt My files end to end and still edit them ([ADR-009](../adr/009-end-to-end-encryption.md), #25 and #26).
 
 ## Decisions That Narrow the Requirements
 

@@ -21,13 +21,16 @@ classify() (
       apps/api/Dockerfile|.dockerignore|apps/api/src/bin/*|packages/database/migrations/*|packages/database/build.rs|\
       Cargo.lock|Cargo.toml|rust-toolchain.toml|.cargo/*|apps/api/Cargo.toml|packages/*/Cargo.toml)
         rust=true image=true
-        [[ "$path" != packages/contracts/* ]] || web=true ;;
-      apps/web/*) web=true ;;
+        case "$path" in
+          Cargo.lock|Cargo.toml|rust-toolchain.toml|.cargo/*|packages/contracts/*|packages/vault/*) web=true ;;
+        esac ;;
+      apps/web/*|scripts/build-wasm.sh) web=true ;;
+      apps/api/browser-editor/*) rust=true web=true ;;
       apps/api/*|packages/cloud/*|packages/core/*|packages/database/*|packages/editor/*|packages/logger/*|\
       packages/middleware/*|packages/security/*|packages/storage/*)
         rust=true ;;
       rustfmt.toml) rust=true ;;
-      packages/contracts/*) rust=true web=true ;;
+      packages/contracts/*|packages/vault/*) rust=true web=true ;;
       *) return 1 ;;
     esac
   done < "$paths"

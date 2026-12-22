@@ -23,6 +23,10 @@ pub use crate::domains::editing::{
     EditorAction, EditorLock, FileInfo, LockRequest, LockResult, OpenEdit, PutResult, SourceLock,
     SpoolStore, Spooled, Unsaved, UnsavedReason, ViewReason,
 };
+// Files that only their owner can read
+pub use crate::domains::encrypted::{
+    EncryptedFile, EncryptedFileRepository, EncryptedFileService, SealedRecord,
+};
 // Documents and where they live
 pub use crate::domains::library::{
     ByteStream, DocumentFilter, DocumentKind, DocumentPath, Entry, Found, LibraryService, Listing,
@@ -31,6 +35,7 @@ pub use crate::domains::library::{
 };
 // Ports (interfaces implemented by adapters in other crates)
 pub use crate::ports::accounts::{Account, Accounts, Caller};
+pub use crate::ports::encryption::Encryption;
 pub use crate::ports::logger::LogLevel;
 pub use crate::ports::secret_cipher::SecretCipher;
 // Shared errors and types

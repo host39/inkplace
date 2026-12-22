@@ -1,5 +1,5 @@
 import type { DocumentsDto } from "@inkspace/contracts";
-import { MAX_DOCUMENTS } from "@web/api/routes/documents";
+import { MAX_DOCUMENTS } from "@web/library/documents";
 import type { FC } from "react";
 
 type SearchSummaryProps = {

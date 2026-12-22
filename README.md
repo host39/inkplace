@@ -5,6 +5,7 @@ One place to find, open and edit your documents, spreadsheets and presentations,
 - **Every source in one list**, with the place each document lives in. A source that is down does not hide the others.
 - **Paste a link** from Nextcloud or OxiCloud to open its document.
 - **Saves never overwrite work you have not seen.** Conflicts are yours to decide, and changes survive a server that is down.
+- **Encrypt your own files** so that only you can read them, and still edit them in the browser.
 - **Bring your editor**: any document server that speaks WOPI. Tested with Euro-Office.
 
 The web app runs in any current browser, on phones too. Everything it does is also in the [API](./docs/openapi.md).
@@ -19,6 +20,7 @@ Started from [Rust Initialization](https://github.com/atb00ker/template-rust-ini
 - Node.js 22 (see `.nvmrc`) and pnpm 10
 - Docker (for the local Postgres database)
 - Make (optional, recommended)
+- The WebAssembly target and `wasm-bindgen` (`make tools`)
 - Optional: [`watchexec`](https://github.com/watchexec/watchexec) (`cargo install --locked watchexec-cli`) to restart the API on change
 
 ---
@@ -26,13 +28,14 @@ Started from [Rust Initialization](https://github.com/atb00ker/template-rust-ini
 ## Quick Start
 
 ```bash
+make tools          # once: the compiler target and command for WebAssembly
 make setup          # install, copy .env.local files, start Postgres, migrate + seed
 make dev            # Postgres, API on :3000 + web on :4000
 ```
 
 The API applies pending PostgreSQL migrations before listening. For manual deployment, see [migration settings](./docs/deployment-container.md#migrations).
 
-Open <http://localhost:4000>. The first visit asks for the setup token (`AUTH_SETUP_TOKEN` in `apps/api/.env.local`) and creates the administrator. Opening documents needs a [document server](./docs/deployment-container.md#document-server). In `local`, the OpenAPI document is at <http://localhost:3000/doc> and Swagger UI at <http://localhost:3000/ui>.
+Open <http://localhost:4000>. The first visit asks for the setup token (`AUTH_SETUP_TOKEN` in `apps/api/.env.local`) and creates the administrator. Opening documents needs a [document server](./docs/deployment-container.md#document-server), and opening encrypted ones the [browser editor](./docs/deployment-container.md#encrypted-documents). In `local`, the OpenAPI document is at <http://localhost:3000/doc> and Swagger UI at <http://localhost:3000/ui>.
 
 For a single app:
 
@@ -57,6 +60,8 @@ make dev-web        # web only on :4000
 | `make migrate` | Apply migrations and optional readonly grants |
 | `make seed` | Apply local SQL seed files |
 | `make migrations` | Scaffold a migration pair (`name=create_widgets`) |
+| `make tools` | Install the wasm32 target and the `wasm-bindgen` command |
+| `make wasm` | Build the encryption of the web app to WebAssembly |
 | `make contracts` | Regenerate TypeScript bindings from the Rust contracts |
 | `pnpm db:stop` / `pnpm db:reset` | Stop or reset the Postgres container |
 | `make test` | Rust and TypeScript unit tests |
@@ -84,6 +89,7 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 | `packages/editor` | `inkspace-editor` | The document server: pages per file type and its signatures |
 | `packages/security` | `inkspace-security` | Sealed credentials and the HTTP client for other servers |
 | `packages/storage` | `inkspace-storage` | My files, folders of the server, changes that wait to be saved |
+| `packages/vault` | `inkspace-vault` | End-to-end encryption for the web app, as WebAssembly |
 | `packages/database` | `inkspace-database` | Postgres pool, env, migrations, seed, sqlx repositories |
 | `packages/middleware` | `inkspace-middleware` | CORS, error handler, request id, request logger |
 | `packages/logger` | `inkspace-logger` | tracing subscriber (readable locally, JSON elsewhere) |
@@ -107,6 +113,8 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **Sources**: [docs/sources.md](./docs/sources.md) (folders, Nextcloud and OxiCloud)
 - **Editing and saving**: [docs/adr/008-document-hub-and-saving.md](./docs/adr/008-document-hub-and-saving.md)
 - **Editor and clients**: [docs/adr/007-editor-and-clients.md](./docs/adr/007-editor-and-clients.md)
+- **End-to-end encryption**: [docs/adr/009-end-to-end-encryption.md](./docs/adr/009-end-to-end-encryption.md)
+- **Browser editor for encrypted documents**: [docs/adr/010-browser-editor.md](./docs/adr/010-browser-editor.md)
 - **Environment variables**: [docs/env.md](./docs/env.md)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS

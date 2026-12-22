@@ -13,6 +13,7 @@ export type Dialog =
   | { type: "upload" }
   | { type: "copy"; place: PlaceDto }
   | { type: "delete"; entry: EntryDto }
+  | { type: "unlock" }
   | { type: "connect" }
   | { type: "disconnect"; source: SourceDto }
   | { type: "shortcuts" };

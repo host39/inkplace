@@ -3,6 +3,7 @@ import Button from "@web/components/Button/Button";
 import { Field } from "@web/components/Form/Field";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { Notice } from "@web/components/Notice/Notice";
+import { adoptPassword } from "@web/encryption/vault";
 import { useAction } from "@web/hooks/useAction";
 import { useSession } from "@web/session/context";
 import { passwordProblem } from "@web/session/password";
@@ -52,7 +53,7 @@ const PasswordForm: FC = () => {
     const found = passwordProblem(next, repeated);
     setProblem(found);
     setIsChanged(false);
-    if (!found && (await run(() => changePassword(current, next)))) {
+    if (!found && (await run(async () => adoptPassword(await changePassword(current, next))))) {
       setIsChanged(true);
       setCurrent("");
       setNext("");

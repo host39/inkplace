@@ -11,7 +11,7 @@ import { useOpenLink } from "@web/components/Search/useOpenLink";
 import { useDebounced } from "@web/hooks/useDebounced";
 import { isLink, parentPath } from "@web/library/files";
 import { useDocuments } from "@web/library/useDocuments";
-import path from "@web/routes/path";
+import { searchPath } from "@web/routes/path";
 import { type FC, type RefObject, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -92,7 +92,7 @@ export const SearchBox: FC<{ inputRef: RefObject<HTMLInputElement | null> }> = (
           if (isLink(text)) {
             openLink();
           } else if (text.trim()) {
-            navigate(`${path.search}?${new URLSearchParams({ query: text.trim() })}`);
+            navigate(searchPath(text.trim()));
             close();
           }
         }}

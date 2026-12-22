@@ -1,10 +1,12 @@
 //! Route modules. Each exposes `router()` with its OpenAPI-documented handlers; mount it here.
 
+pub mod browser_editor;
 pub mod connections;
 #[cfg(feature = "docs")]
 pub mod docs;
 pub mod documents;
 pub mod edits;
+pub mod encryption;
 pub mod health;
 pub mod wopi;
 
@@ -28,6 +30,7 @@ use crate::config::AppState;
         (name = "documents", description = "Sources and the documents in them"),
         (name = "connections", description = "Accounts on Nextcloud and OxiCloud servers"),
         (name = "edits", description = "Documents that are open in the editor"),
+        (name = "encryption", description = "My files of accounts that are encrypted end to end"),
         (name = "health", description = "Liveness and readiness checks")
     ),
     components(schemas(ErrorResponse))
@@ -39,10 +42,12 @@ pub fn router(auth: &RsAuth) -> OpenApiRouter<AppState> {
     let routes = documents::router()
         .merge(connections::router())
         .merge(edits::router())
+        .merge(encryption::router())
         .layer(from_fn(deadline))
         // Transfers limit how long the other side may be silent instead.
         .merge(documents::transfers())
         .merge(edits::transfers())
+        .merge(encryption::transfers())
         .route_layer(auth.guard());
     let accounts = auth.router().layer(from_fn(deadline));
     // utoipa fills `info.license` from the workspace `license` in Cargo.toml.

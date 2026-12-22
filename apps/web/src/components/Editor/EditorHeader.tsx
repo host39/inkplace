@@ -15,9 +15,11 @@ type EditorHeaderProps = {
   place: PlaceDto;
   /** How saving goes, in a word or two. */
   status?: ReactNode;
+  /** Goes back to the files itself, after it saved the document. */
+  onLeave?: () => void;
 };
 
-export const EditorHeader: FC<EditorHeaderProps> = ({ place, status }) => {
+export const EditorHeader: FC<EditorHeaderProps> = ({ place, status, onLeave }) => {
   const { findSource } = useLibrary();
   const { isRunning, error, run } = useAction();
   const folder = { sourceId: place.sourceId, path: parentPath(place.path) };
@@ -28,6 +30,12 @@ export const EditorHeader: FC<EditorHeaderProps> = ({ place, status }) => {
         to={path.home}
         aria-label="Back to Files"
         className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-hover"
+        onClick={(event) => {
+          if (onLeave) {
+            event.preventDefault();
+            onLeave();
+          }
+        }}
       >
         <LineIcon name="back" />
       </Link>

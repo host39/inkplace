@@ -8,6 +8,7 @@ import { AuthCard } from "@web/components/Session/AuthCard";
 import { RegisterCard } from "@web/components/Session/RegisterCard";
 import { SignInCard } from "@web/components/Session/SignInCard";
 import { AppLoading } from "@web/components/Suspense/AppLoading";
+import { connectVault, disconnectVault, forgetPassword } from "@web/encryption/vault";
 import { useRemote } from "@web/hooks/useRemote";
 import { log } from "@web/logging";
 import { type Session, SessionContext } from "@web/session/context";
@@ -16,6 +17,7 @@ import {
   type FC,
   type ReactNode,
   useCallback,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -61,6 +63,19 @@ const Pending: FC<{ onCheck: () => void; onSignOut: () => void }> = ({ onCheck, 
   </AuthCard>
 );
 
+/** Pages need to know whether My files are encrypted before they ask for them. */
+const EncryptionGate: FC<{ userId: string; children: ReactNode }> = ({ userId, children }) => {
+  const { data, error, reload } = useRemote("encryption", async () => {
+    await connectVault(userId);
+    return true;
+  });
+  useEffect(() => disconnectVault, []);
+  if (error) {
+    return <Unreachable error={error} onRetry={reload} />;
+  }
+  return data ? children : <AppLoading />;
+};
+
 const SignedIn: FC<{ children: ReactNode }> = ({ children }) => {
   const { data, error, reload } = useRemote("me", fetchMe);
   const [changed, setChanged] = useState<UserResponse>();
@@ -73,6 +88,7 @@ const SignedIn: FC<{ children: ReactNode }> = ({ children }) => {
       // This device forgets the session anyway, and the server ends it by itself later.
       log("warn", "web.session.sign-out.failed", { reason: String(reason) });
     }
+    forgetPassword();
     clearToken();
   }, []);
 
@@ -87,7 +103,11 @@ const SignedIn: FC<{ children: ReactNode }> = ({ children }) => {
   if (session.user.pending) {
     return <Pending onCheck={reload} onSignOut={leave} />;
   }
-  return <SessionContext value={session}>{children}</SessionContext>;
+  return (
+    <SessionContext value={session}>
+      <EncryptionGate userId={session.user.id}>{children}</EncryptionGate>
+    </SessionContext>
+  );
 };
 
 /** Shows the app to people who are signed in, at the address they asked for. */

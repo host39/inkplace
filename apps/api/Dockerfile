@@ -26,7 +26,7 @@ COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certifica
 COPY --from=build --chown=10001:10001 --chmod=0700 /data /data
 
 USER 10001:10001
-ENV HOST=0.0.0.0 PORT=3000 WOPI_PORT=3001 DATA_DIR=/data
+ENV HOST=0.0.0.0 PORT=3000 WOPI_PORT=3001 BROWSER_EDITOR_PORT=3002 DATA_DIR=/data
 VOLUME /data
-EXPOSE 3000 3001
+EXPOSE 3000 3001 3002
 ENTRYPOINT ["/server"]

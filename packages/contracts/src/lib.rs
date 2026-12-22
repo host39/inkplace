@@ -9,6 +9,7 @@
 
 pub mod connections;
 pub mod edits;
+pub mod encryption;
 pub mod envelopes;
 pub mod error;
 pub mod health;
@@ -21,6 +22,9 @@ pub use crate::connections::{
 pub use crate::edits::{
     AccessDto, AccessNotice, ConflictChoiceDto, EditDto, OpenEditDto, OpenEditRequest, PlaceDto,
     ResolveEditRequest, UnsavedDto, UnsavedReasonDto,
+};
+pub use crate::encryption::{
+    EncryptedContentDto, EncryptedFileDto, EncryptionDto, SaveEncryptedFileRequest,
 };
 pub use crate::envelopes::{DetailsResponse, ListResponse};
 pub use crate::error::ErrorResponse;

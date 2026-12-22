@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::middleware::from_fn;
-use inkspace_core::{ConnectionService, EditService, LibraryService};
+use inkspace_core::{ConnectionService, EditService, EncryptedFileService, LibraryService};
 use inkspace_database::DbPool;
 use inkspace_editor::WopiEditor;
 use inkspace_middleware::{
@@ -30,6 +30,7 @@ pub struct AppDependencies {
     pub library: Arc<LibraryService>,
     pub connections: Arc<ConnectionService>,
     pub edits: Arc<EditService>,
+    pub encrypted: Arc<EncryptedFileService>,
     /// `None` without an editor. Then nothing answers under `/wopi`.
     pub editor: Option<Arc<WopiEditor>>,
 }
@@ -39,6 +40,8 @@ pub struct Apps {
     pub api: Router,
     /// For the editor, on a port of its own that only the editor reaches.
     pub wopi: Option<Router>,
+    /// The editor that runs in the browser, on an address of its own.
+    pub browser_editor: Option<Router>,
 }
 
 pub fn create_apps(dependencies: AppDependencies) -> Apps {
@@ -49,14 +52,19 @@ pub fn create_apps(dependencies: AppDependencies) -> Apps {
         library,
         connections,
         edits,
+        encrypted,
         editor,
     } = dependencies;
 
+    let app_origin = config.app_url.origin().ascii_serialization();
+    let browser_editor = config.browser_editor.as_ref().map(|editor| {
+        routes::browser_editor::router(editor, &app_origin).layer(from_fn(security_headers))
+    });
     let wopi = editor.map(|editor| {
         let state = WopiState {
             edits: Arc::clone(&edits),
             editor,
-            app_origin: config.app_url.origin().ascii_serialization().into(),
+            app_origin: app_origin.into(),
         };
         let router = routes::wopi::router()
             .method_not_allowed_fallback(method_not_allowed)
@@ -79,6 +87,8 @@ pub fn create_apps(dependencies: AppDependencies) -> Apps {
         library,
         connections,
         edits,
+        encrypted,
+        has_vaults: auth.vault().is_some(),
     };
     let (router, openapi) = routes::router(&auth).split_for_parts();
     #[cfg(feature = "docs")]
@@ -100,5 +110,9 @@ pub fn create_apps(dependencies: AppDependencies) -> Apps {
         .layer(from_fn(request_id))
         .layer(from_fn(security_headers))
         .with_state(state);
-    Apps { api, wopi }
+    Apps {
+        api,
+        wopi,
+        browser_editor,
+    }
 }

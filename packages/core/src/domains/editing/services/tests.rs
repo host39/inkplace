@@ -11,8 +11,8 @@ use crate::domains::editing::{
 use crate::domains::library::{DocumentPath, SourceCatalog, SourceId, SourceKind};
 use crate::ports::accounts::Caller;
 use crate::testing::{
-    ClearCipher, Connections, Edits, FakeAccounts, FakeCloud, FakeEditor, FakeLocalFiles, Files,
-    Spool, bytes, text,
+    ClearCipher, Connections, Edits, FakeAccounts, FakeCloud, FakeEditor, FakeEncryption,
+    FakeLocalFiles, Files, Spool, bytes, text,
 };
 
 const PLAN: &str = "team/plan.docx";
@@ -85,6 +85,7 @@ impl World {
             catalog,
             connections,
             accounts.clone(),
+            Arc::new(FakeEncryption::default()),
             spool.clone(),
             Some(Arc::new(FakeEditor)),
         );

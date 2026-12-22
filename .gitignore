@@ -5,6 +5,7 @@ node_modules
 target
 dist
 out
+/apps/web/wasm
 
 # files of the local API (DATA_DIR)
 /data/

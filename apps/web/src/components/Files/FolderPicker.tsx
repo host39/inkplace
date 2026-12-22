@@ -1,10 +1,10 @@
 import type { PlaceDto, SourceDto } from "@inkspace/contracts";
 import { describeError } from "@web/api/client";
-import { fetchEntries } from "@web/api/routes/documents";
 import { LineIcon } from "@web/components/Icon/LineIcon";
 import { SourceBadge } from "@web/components/Icon/SourceBadge";
 import { useRemote } from "@web/hooks/useRemote";
 import { useLibrary } from "@web/library/context";
+import { fetchEntries } from "@web/library/documents";
 import { canSaveIn, sameEntry } from "@web/library/files";
 import { type FC, type ReactNode, useState } from "react";
 
