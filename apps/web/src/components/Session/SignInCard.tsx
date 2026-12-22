@@ -4,6 +4,7 @@ import { Field } from "@web/components/Form/Field";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { Notice } from "@web/components/Notice/Notice";
 import { AuthCard } from "@web/components/Session/AuthCard";
+import { offerPassword } from "@web/encryption/vault";
 import { useAction } from "@web/hooks/useAction";
 import { storeToken } from "@web/session/token";
 import { type FC, useState } from "react";
@@ -25,7 +26,11 @@ export const SignInCard: FC<SignInCardProps> = ({ onSignUp }) => {
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          run(async () => storeToken((await signIn(username.trim(), password)).token));
+          run(async () => {
+            const session = await signIn(username.trim(), password);
+            offerPassword(session.password);
+            storeToken(session.token);
+          });
         }}
       >
         <Field

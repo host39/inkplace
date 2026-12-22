@@ -54,7 +54,7 @@ WOPI is the protocol office editors use to load, lock and save files of another 
 | Alternative | Why rejected |
 | --- | --- |
 | The JavaScript API of ONLYOFFICE with callbacks | Works with one family of editors only |
-| An editor that runs entirely in the browser | None handles all three kinds of documents with acceptable fidelity |
+| An editor that runs entirely in the browser | No editing together and more limits. Encrypted documents need one all the same ([ADR-010](./010-browser-editor.md)) |
 | Converting documents to an own format | Loses formatting, and the file would no longer be the original |
 
 ## References

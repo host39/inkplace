@@ -12,6 +12,8 @@ type RequestOptions = {
   /** Sent as JSON, or as it is when it is a `Blob`. */
   body?: unknown;
   signal?: AbortSignal;
+  /** A status that is an answer here and no failure worth a line in the log. */
+  expects?: number;
   /** Another session than the one of this browser. */
   token?: string | null;
 };
@@ -26,6 +28,11 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+}
+
+/** A failure of this browser, in words for people. */
+export function refusal(message: string, code: string): ApiError {
+  return new ApiError(message, 0, code);
 }
 
 /** What to show a person about a failure. */
@@ -60,7 +67,7 @@ async function readError(response: Response): Promise<ApiError> {
 
 async function send(
   path: string,
-  { method = "GET", body, signal, token = readToken() }: RequestOptions
+  { method = "GET", body, signal, expects, token = readToken() }: RequestOptions
 ) {
   const headers = new Headers();
   if (token) {
@@ -79,13 +86,15 @@ async function send(
 
   if (!response.ok) {
     const error = await readError(response);
-    log("warn", "web.api.request.failed", {
-      // The query holds names of files.
-      path: path.split("?", 1)[0],
-      status: error.status,
-      code: error.code,
-      requestId: error.requestId,
-    });
+    if (error.status !== expects) {
+      log("warn", "web.api.request.failed", {
+        // The query holds names of files.
+        path: path.split("?", 1)[0],
+        status: error.status,
+        code: error.code,
+        requestId: error.requestId,
+      });
+    }
     // Another sign-in may have replaced the token while this request was on its way.
     if (error.status === 401 && error.code === "UNAUTHORIZED" && token === readToken()) {
       clearToken();

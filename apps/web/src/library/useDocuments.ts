@@ -1,7 +1,7 @@
 import type { DocumentsDto } from "@inkspace/contracts";
-import { type DocumentsFilter, fetchDocuments } from "@web/api/routes/documents";
 import { type Remote, useRemote } from "@web/hooks/useRemote";
 import { useLibrary } from "@web/library/context";
+import { type DocumentsFilter, fetchDocuments } from "@web/library/documents";
 import { useEffect } from "react";
 
 /** Documents across sources. Without a filter nothing loads. */

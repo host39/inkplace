@@ -1,5 +1,4 @@
 import type { EntryDto, PlaceDto } from "@inkspace/contracts";
-import { fetchContent, storeDocument } from "@web/api/routes/documents";
 import Button from "@web/components/Button/Button";
 import { SavesTo } from "@web/components/Dialogs/SavesTo";
 import { FolderPicker } from "@web/components/Files/FolderPicker";
@@ -9,6 +8,7 @@ import { Modal } from "@web/components/Modal/Modal";
 import { Notice } from "@web/components/Notice/Notice";
 import { useAction } from "@web/hooks/useAction";
 import { useLibrary } from "@web/library/context";
+import { fetchContent, storeDocument } from "@web/library/documents";
 import {
   canSaveIn,
   fileName,

@@ -84,11 +84,18 @@ impl EncryptedFileService {
             Some(revision) => Some(self.find(caller, id, revision).await?),
             None => None,
         };
-        if let Some(path) = replaces {
-            self.edits
-                .settle(caller, &SourceId::my_files(), path)
-                .await?;
-        }
+        let plain = match replaces {
+            Some(path) => {
+                self.edits
+                    .settle(caller, &SourceId::my_files(), path)
+                    .await?;
+                let mine = self.catalog.find(caller, &SourceId::my_files()).await?;
+                // Another device can have encrypted it already.
+                mine.stat(path).await?;
+                Some((mine, path))
+            }
+            None => None,
+        };
         let file = EncryptedFile {
             id,
             user_id: caller.user_id,
@@ -102,8 +109,7 @@ impl EncryptedFileService {
         if let Some(before) = before {
             self.contents.remove(before.content_id).await?;
         }
-        if let Some(path) = replaces {
-            let mine = self.catalog.find(caller, &SourceId::my_files()).await?;
+        if let Some((mine, path)) = plain {
             mine.delete(path).await?;
         }
         Ok(file)

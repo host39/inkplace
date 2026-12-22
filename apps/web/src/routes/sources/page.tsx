@@ -23,11 +23,14 @@ const KIND_LABELS: Record<SourceKindDto, string> = {
   oxicloud: "OxiCloud",
 };
 
-type SourceState = "checking" | "connected" | "unavailable";
+type SourceState = "checking" | "connected" | "locked" | "unavailable";
 
 const StatePill: FC<{ state: SourceState }> = ({ state }) => {
   if (state === "checking") {
     return <span className="pill bg-hover text-muted">Checking</span>;
+  }
+  if (state === "locked") {
+    return <span className="pill bg-warning-soft text-warning">Locked</span>;
   }
   return state === "connected" ? (
     <span className="pill bg-success-soft text-success">Connected</span>
@@ -114,6 +117,9 @@ const SourcesPage: FC = () => {
     const status = data?.sources.find((candidate) => candidate.source.id === source.id);
     if (!status || isLoading) {
       return "checking";
+    }
+    if (status.code === "LOCKED") {
+      return "locked";
     }
     return status.error ? "unavailable" : "connected";
   };

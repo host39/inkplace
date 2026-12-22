@@ -3,6 +3,7 @@ import { describeError } from "@web/api/client";
 import { fetchSources } from "@web/api/routes/documents";
 import { ErrorView } from "@web/components/Error/ErrorView";
 import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
+import { useUpkeep } from "@web/encryption/useUpkeep";
 import { useRemote } from "@web/hooks/useRemote";
 import { type Dialog, type Library, LibraryContext } from "@web/library/context";
 import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -36,6 +37,8 @@ export const LibraryProvider: FC<{ children: ReactNode }> = ({ children }) => {
       return next;
     });
   }, []);
+
+  useUpkeep(revision, refresh);
 
   // Editors open in tabs of their own, and what they saved belongs on top of the list.
   useEffect(() => {

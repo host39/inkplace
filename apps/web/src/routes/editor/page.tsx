@@ -5,17 +5,20 @@ import { DialogHost } from "@web/components/Dialogs/DialogHost";
 import { AccessNotice } from "@web/components/Editor/AccessNotice";
 import { EditorFrame } from "@web/components/Editor/EditorFrame";
 import { EditorHeader } from "@web/components/Editor/EditorHeader";
+import { EncryptedDocument } from "@web/components/Editor/EncryptedDocument";
 import { SaveNotice } from "@web/components/Editor/SaveNotice";
 import { ErrorView } from "@web/components/Error/ErrorView";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
+import { useVault } from "@web/encryption/vault";
 import { useRemote } from "@web/hooks/useRemote";
 import { useLibrary } from "@web/library/context";
-import { fileName } from "@web/library/files";
+import { fileName, MY_FILES } from "@web/library/files";
 import { log } from "@web/logging";
 import NotFoundPage from "@web/routes/not-found/page";
+import { readHash } from "@web/routes/path";
 import { type FC, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 const CHECK_MS = 5000;
 
@@ -85,16 +88,24 @@ const EditorContent: FC<{ place: PlaceDto }> = ({ place }) => {
 };
 
 const EditorPage: FC = () => {
-  const [params] = useSearchParams();
+  const params = readHash(useLocation().hash);
+  const { lock } = useVault();
   const sourceId = params.get("source");
   const path = params.get("path");
+  // Turning encryption off elsewhere must not close a document that is open here.
+  const [wasEncrypted] = useState(lock !== "off");
+  const isEncrypted = sourceId === MY_FILES && (wasEncrypted || lock !== "off");
   if (!sourceId || !path) {
     return <NotFoundPage />;
   }
   return (
     <main className="flex h-dvh flex-col bg-surface">
       <PageTitle page={fileName(path)} />
-      <EditorContent key={`${sourceId}/${path}`} place={{ sourceId, path }} />
+      {isEncrypted ? (
+        <EncryptedDocument key={path} place={{ sourceId, path }} />
+      ) : (
+        <EditorContent key={`${sourceId}/${path}`} place={{ sourceId, path }} />
+      )}
       <DialogHost />
     </main>
   );

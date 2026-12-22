@@ -378,6 +378,16 @@ mod tests {
         let gone = server.owner(Method::GET, MINE, "").await;
         assert_eq!(gone.status, StatusCode::NOT_FOUND);
 
+        // Another device was encrypting the same file.
+        let content = receive(&server, "sealed").await;
+        let body = json!({
+            "contentId": content, "kid": kid, "sealed": "name", "replaces": "plan.docx",
+        });
+        let late = save(&server, Uuid::new_v4(), body).await;
+        assert_eq!(late.status, StatusCode::NOT_FOUND, "{}", late.text);
+        let files = server.owner(Method::GET, "/api/encrypted-files", "").await;
+        assert_eq!(files.body["total"], 1);
+
         let uri = format!("/api/encrypted-files/{id}/restore?revision=1&path=plan.docx");
         let restored = send_sized(&server, Method::POST, &uri, "plain").await;
         assert_eq!(restored.status, StatusCode::OK, "{}", restored.text);

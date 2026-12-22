@@ -1,10 +1,10 @@
 import { describeError } from "@web/api/client";
-import { storeDocument } from "@web/api/routes/documents";
 import Button from "@web/components/Button/Button";
 import { FolderPicker } from "@web/components/Files/FolderPicker";
 import { LineIcon } from "@web/components/Icon/LineIcon";
 import { Modal } from "@web/components/Modal/Modal";
 import { useLibrary } from "@web/library/context";
+import { storeDocument } from "@web/library/documents";
 import { ACCEPTED_FILES, joinPath } from "@web/library/files";
 import { formatSize } from "@web/library/format";
 import { useDefaultFolder } from "@web/library/useFolder";

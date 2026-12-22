@@ -5,8 +5,8 @@
 //! (`docs/adr/010-browser-editor.md`).
 
 use axum::Router;
-use axum::http::HeaderValue;
 use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
+use axum::http::{HeaderName, HeaderValue};
 use axum::response::IntoResponse;
 use axum::routing::get;
 use tower_http::services::ServeDir;
@@ -40,6 +40,12 @@ pub fn router(config: &BrowserEditorConfig, app_origin: &str) -> Router {
             CONTENT_SECURITY_POLICY,
             policy,
         ))
+        // Asks for a process of its own, so that a document that crashes the editor leaves the web
+        // app running.
+        .layer(SetResponseHeaderLayer::overriding(
+            HeaderName::from_static("origin-agent-cluster"),
+            HeaderValue::from_static("?1"),
+        ))
 }
 
 async fn page() -> impl IntoResponse {
@@ -54,7 +60,8 @@ async fn page() -> impl IntoResponse {
 }
 
 async fn script() -> impl IntoResponse {
-    let script = include_str!("../../browser-editor/host.js");
+    let script = include_str!("../../browser-editor/host.js")
+        .replace("{{version}}", BrowserEditorConfig::VERSION);
     (
         [
             (CONTENT_TYPE, "text/javascript; charset=utf-8"),
@@ -62,4 +69,46 @@ async fn script() -> impl IntoResponse {
         ],
         script,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::http::Method;
+    use url::Url;
+
+    use super::*;
+    use crate::helpers::testing::{TestResponse, request, send};
+
+    #[tokio::test]
+    async fn the_editor_can_reach_nothing_and_only_the_web_app_may_open_it() {
+        let folder = tempfile::tempdir().expect("folder");
+        std::fs::write(folder.path().join("api.js"), "editor").expect("file");
+        let config = BrowserEditorConfig {
+            folder: folder.path().to_owned(),
+            port: 3002,
+            public_url: Url::parse("http://localhost:3002").expect("address"),
+        };
+        let app = router(&config, "https://ink.example");
+        let get = async |uri: &str| -> TestResponse {
+            send(app.clone(), request(Method::GET, uri, None, "")).await
+        };
+
+        let file = format!("/{}/api.js", BrowserEditorConfig::VERSION);
+        for uri in [PAGE, SCRIPT, &file] {
+            let response = get(uri).await;
+            assert!(response.status.is_success(), "{uri}");
+            let policy = response.headers["content-security-policy"]
+                .to_str()
+                .expect("text");
+            assert!(
+                policy.starts_with("default-src 'self' blob: data:"),
+                "{uri}"
+            );
+            assert!(policy.ends_with("frame-ancestors 'self' https://ink.example"));
+            assert_eq!(response.headers["origin-agent-cluster"], "?1", "{uri}");
+        }
+        assert_eq!(get(&file).await.text, "editor");
+        assert!(!get(SCRIPT).await.text.contains("{{version}}"));
+        assert_eq!(get("/api.js").await.status, 404);
+    }
 }

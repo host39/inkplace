@@ -35,6 +35,8 @@ People keep documents in several places and want one list, one search, and a sav
 
 The copy is called `<name> (Inkspace conflict <time>).<ext>`. An open window goes on with the copy. The API tells for a week where changes of a document went.
 
+My files of an encrypted account are saved by the browser instead ([ADR-009](./009-end-to-end-encryption.md)). A copy that this table puts in My files is plain until the browser encrypts it.
+
 ### The WOPI Endpoints
 
 - They listen on a **port of their own** (`WOPI_PORT`), which only the editor needs to reach. Nothing on the public port answers under `/wopi`.

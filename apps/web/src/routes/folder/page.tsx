@@ -1,7 +1,7 @@
 import type { SourceDto } from "@inkspace/contracts";
 import { describeError, hasCode } from "@web/api/client";
-import { fetchEntries } from "@web/api/routes/documents";
 import Button from "@web/components/Button/Button";
+import { WaitingFiles } from "@web/components/Encryption/WaitingFiles";
 import { FileList } from "@web/components/Files/FileList";
 import { LineIcon } from "@web/components/Icon/LineIcon";
 import { SourceBadge } from "@web/components/Icon/SourceBadge";
@@ -14,7 +14,8 @@ import { CreateButton } from "@web/components/Shell/CreateButton";
 import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
 import { useRemote } from "@web/hooks/useRemote";
 import { useLibrary } from "@web/library/context";
-import { KIND_NAMES, KINDS, type SortOrder, sortEntries } from "@web/library/files";
+import { fetchEntries } from "@web/library/documents";
+import { KIND_NAMES, KINDS, MY_FILES, type SortOrder, sortEntries } from "@web/library/files";
 import { useOpenFolder } from "@web/library/useFolder";
 import NotFoundPage from "@web/routes/not-found/page";
 import { folderPath } from "@web/routes/path";
@@ -83,6 +84,7 @@ const FolderContent: FC<{ source: SourceDto; path: string }> = ({ source, path }
         />
         {!source.isWritable && <span className="pill bg-hover text-muted">Read Only</span>}
       </div>
+      {source.id === MY_FILES && <WaitingFiles />}
       {!!error && (
         <Notice
           tone="error"
@@ -93,9 +95,15 @@ const FolderContent: FC<{ source: SourceDto; path: string }> = ({ source, path }
                   Sign In Again
                 </Button>
               )}
-              <Button variant="secondary" onClick={refresh}>
-                Try Again
-              </Button>
+              {hasCode(error, "LOCKED") ? (
+                <Button variant="secondary" onClick={() => openDialog({ type: "unlock" })}>
+                  Unlock
+                </Button>
+              ) : (
+                <Button variant="secondary" onClick={refresh}>
+                  Try Again
+                </Button>
+              )}
             </>
           }
         >

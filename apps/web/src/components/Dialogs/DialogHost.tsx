@@ -1,12 +1,13 @@
 import { disconnectAccount } from "@web/api/routes/connections";
-import { deleteDocument } from "@web/api/routes/documents";
 import { ConfirmDialog } from "@web/components/Dialogs/ConfirmDialog";
 import { ConnectDialog } from "@web/components/Dialogs/ConnectDialog";
 import { CreateDialog } from "@web/components/Dialogs/CreateDialog";
 import { SaveCopyDialog } from "@web/components/Dialogs/SaveCopyDialog";
 import { ShortcutsDialog } from "@web/components/Dialogs/ShortcutsDialog";
 import { UploadDialog } from "@web/components/Dialogs/UploadDialog";
+import { UnlockDialog } from "@web/components/Encryption/UnlockDialog";
 import { useLibrary } from "@web/library/context";
+import { deleteDocument } from "@web/library/documents";
 import type { FC } from "react";
 
 export const DialogHost: FC = () => {
@@ -22,6 +23,8 @@ export const DialogHost: FC = () => {
       return <SaveCopyDialog place={dialog.place} />;
     case "connect":
       return <ConnectDialog />;
+    case "unlock":
+      return <UnlockDialog onClose={close} />;
     case "shortcuts":
       return <ShortcutsDialog />;
     case "delete":

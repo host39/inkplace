@@ -96,6 +96,13 @@ impl AppConfig {
         if port == 0 {
             parser.reject("PORT");
         }
+        // Only an address of its own keeps the editor away from the keys of the web app, and its
+        // pages do not work below a path.
+        if browser_editor.as_ref().is_some_and(|editor| {
+            editor.public_url.origin() == app_url.origin() || editor.public_url.path() != "/"
+        }) {
+            parser.reject("BROWSER_EDITOR_URL");
+        }
         // One bad entry refuses the whole list, so a typo never narrows or widens it unnoticed.
         if cors_allowed_origins.len() != cors_entries.len() {
             parser.reject("CORS_ALLOWED_ORIGINS");
@@ -261,6 +268,30 @@ mod tests {
                 .expect_err("refused");
             assert_eq!(error.fields, ["SECRET_KEY"]);
         }
+    }
+
+    #[test]
+    fn the_browser_editor_needs_an_address_of_its_own() {
+        let folder = tempfile::tempdir().expect("folder");
+        let dir = folder.path().to_str().expect("text");
+        let parse = |url: &str| {
+            AppConfig::parse(&env(&[
+                ("ENVIRONMENT", "local"),
+                ("APP_URL", "https://ink.example"),
+                ("BROWSER_EDITOR_DIR", dir),
+                ("BROWSER_EDITOR_URL", url),
+            ]))
+        };
+        let missing = parse("https://documents.example").expect_err("not installed");
+        assert_eq!(missing.fields, ["BROWSER_EDITOR_DIR"]);
+
+        std::fs::create_dir(folder.path().join(BrowserEditorConfig::VERSION)).expect("folder");
+        for url in ["https://ink.example", "https://documents.example/editor"] {
+            let refused = parse(url).expect_err(url);
+            assert_eq!(refused.fields, ["BROWSER_EDITOR_URL"]);
+        }
+        let config = parse("https://documents.example").expect("valid");
+        assert_eq!(config.browser_editor.expect("editor").port, 3002);
     }
 
     #[test]

@@ -52,6 +52,24 @@ By default Euro-Office hands a document over only when its last editor closes it
 }
 ```
 
+## Encrypted Documents
+
+Set `AUTH_VAULT=true` to let people [encrypt My files](./adr/009-end-to-end-encryption.md). To open encrypted documents they also need the [browser editor](./adr/010-browser-editor.md). Install it on the host, where it downloads about 600 MB and keeps about 340 MB:
+
+```bash
+bash scripts/install-browser-editor.sh /srv/inkspace/browser-editor
+```
+
+Add `-v /srv/inkspace/browser-editor:/browser-editor:ro` and `-p 127.0.0.1:3002:3002` to `docker run`, and these settings:
+
+```bash
+AUTH_VAULT=true
+BROWSER_EDITOR_DIR=/browser-editor
+BROWSER_EDITOR_URL=https://documents.example.net
+```
+
+Forward that address to port `3002` with HTTPS. **It must be another origin than the web app.** Best is another domain, because then no cookie or browser process is shared. The proxy must keep the `Content-Security-Policy` and `Origin-Agent-Cluster` headers of the editor and add no `X-Frame-Options`. Run the script again when an upgrade of Inkspace needs a new version. Inkspace does not start without the version it works with.
+
 ## Migrations
 
 By default (`AUTO_MIGRATE=true`), startup applies pending [migrations](./adr/002-database-migrations-and-seed.md) under a PostgreSQL advisory lock before binding the HTTP port. The database account needs schema migration privileges. Back up persistent data before upgrading. Startup never seeds data or changes roles.
@@ -80,8 +98,10 @@ On `SIGTERM` the server stops accepting connections, gives in-flight requests 8 
 ## Web App
 
 ```bash
+make tools          # once: the compiler target and command for WebAssembly
 pnpm install --frozen-lockfile
+make wasm
 PUBLIC_API_URL=https://api.example.com pnpm --filter @inkspace/web build
 ```
 
-Serve `apps/web/dist` from a static host with a fallback to `index.html` for client-side routes. Use HTTPS. The editor runs in a frame from `EDITOR_PUBLIC_URL`, so a `Content-Security-Policy` needs that origin in `frame-src` and `form-action`. Add the web origin (`https://app.example.com`) to the API's `CORS_ALLOWED_ORIGINS`.
+Serve `apps/web/dist` from a static host with a fallback to `index.html` for client-side routes. Use HTTPS. The editor runs in a frame from `EDITOR_PUBLIC_URL`, so a `Content-Security-Policy` needs that origin in `frame-src` and `form-action`. For encrypted documents, add the origin of `BROWSER_EDITOR_URL` to `frame-src` and `'wasm-unsafe-eval'` to `script-src`. Add the web origin (`https://app.example.com`) to the API's `CORS_ALLOWED_ORIGINS`.

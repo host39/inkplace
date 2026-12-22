@@ -12,13 +12,15 @@ import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
 import { useDebounced } from "@web/hooks/useDebounced";
 import { isLink, KIND_NAMES, KINDS } from "@web/library/files";
 import { useDocuments } from "@web/library/useDocuments";
+import { readHash, searchPath } from "@web/routes/path";
 import { type FC, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const SearchPage: FC = () => {
-  const [params, setParams] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   const [kind, setKind] = useState<DocumentKindDto>();
-  const text = params.get("query") ?? "";
+  const text = readHash(hash).get("query") ?? "";
   const query = useDebounced(text.trim());
   const hasLink = isLink(query);
   const link = useOpenLink();
@@ -42,10 +44,7 @@ const SearchPage: FC = () => {
               link.open(text.trim());
             }
           }}
-          onChange={(event) => {
-            const value = event.target.value;
-            setParams(value ? { query: value } : {}, { replace: true });
-          }}
+          onChange={(event) => navigate(searchPath(event.target.value), { replace: true })}
         />
       </label>
       {hasLink ? (

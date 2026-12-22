@@ -6,7 +6,8 @@ import type { FC, ReactNode } from "react";
 type ErrorViewProps = {
   title?: string;
   children?: ReactNode;
-  onRetry: () => void;
+  /** Absent when another try cannot help. */
+  onRetry?: () => void;
 };
 
 export const ErrorView: FC<ErrorViewProps> = ({
@@ -18,8 +19,10 @@ export const ErrorView: FC<ErrorViewProps> = ({
     <img src={genericErrorIllustration} alt="" className="mx-auto mb-6 h-48 w-auto" />
     <h1 className="page-heading">{title}</h1>
     <div className="mt-2 text-muted">{children}</div>
-    <Button onClick={onRetry} className="mt-5">
-      Try Again
-    </Button>
+    {onRetry && (
+      <Button onClick={onRetry} className="mt-5">
+        Try Again
+      </Button>
+    )}
   </CenteredPage>
 );
