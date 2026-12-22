@@ -31,7 +31,7 @@ async-trait = "0.1.89"
 # Checks the signatures of the editor. The same library rustls uses here.
 aws-lc-rs = { version = "1.15.0", default-features = false, features = ["aws-lc-sys"] }
 axum = "0.8.9"
-base64 = "0.22.1"
+base64 = "0.23.1"
 bytes = "1.10.1"
 # Opens files relative to a folder handle and refuses paths and links that lead out of it.
 cap-std = "4.0.3"
