@@ -31,7 +31,7 @@ async-trait = "0.1.89"
 # Checks the signatures of the editor. The same library rustls uses here.
 aws-lc-rs = { version = "1.15.0", default-features = false, features = ["aws-lc-sys"] }
 axum = "0.8.9"
-base64 = "0.22.1"
+base64 = "0.23.1"
 bytes = "1.10.1"
 # Opens files relative to a folder handle and refuses paths and links that lead out of it.
 cap-std = "4.0.3"
@@ -45,7 +45,7 @@ hyper-util = "0.1.21"
 http = "1.3.1"
 js-sys = "0.3.77"
 # The 0.2 line, which rsauth uses too.
-jiff = { version = "0.2.46", default-features = false, features = ["std"] }
+jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 percent-encoding = "2.3.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls-no-provider", "stream"] }
 roxmltree = "0.21.1"
