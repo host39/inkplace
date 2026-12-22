@@ -7,7 +7,7 @@ import { PageTitle } from "@web/components/Layout/PageTitle";
 import { AuthCard } from "@web/components/Session/AuthCard";
 import { RegisterCard } from "@web/components/Session/RegisterCard";
 import { SignInCard } from "@web/components/Session/SignInCard";
-import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
+import { AppLoading } from "@web/components/Suspense/AppLoading";
 import { useRemote } from "@web/hooks/useRemote";
 import { log } from "@web/logging";
 import { type Session, SessionContext } from "@web/session/context";
@@ -20,12 +20,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-
-const Loading = () => (
-  <div className="flex min-h-dvh">
-    <DefaultLoading />
-  </div>
-);
 
 const Unreachable: FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry }) => (
   <main className="flex min-h-dvh">
@@ -43,7 +37,7 @@ const SignedOut: FC = () => {
     return <Unreachable error={error} onRetry={reload} />;
   }
   if (!setup) {
-    return <Loading />;
+    return <AppLoading />;
   }
   if (setup.needsSetup) {
     return <RegisterCard isFirst />;
@@ -88,7 +82,7 @@ const SignedIn: FC<{ children: ReactNode }> = ({ children }) => {
   );
 
   if (!session) {
-    return error ? <Unreachable error={error} onRetry={reload} /> : <Loading />;
+    return error ? <Unreachable error={error} onRetry={reload} /> : <AppLoading />;
   }
   if (session.user.pending) {
     return <Pending onCheck={reload} onSignOut={leave} />;

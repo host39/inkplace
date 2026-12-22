@@ -1,0 +1,82 @@
+/* The start screen: drawn once, then only its parts move. It fades in after a moment, so a quick
+   start does not flash. */
+.app-loading {
+  --cycle: 3.2s;
+  --art-accent: var(--accent);
+  --art-line: var(--line);
+  --art-text: var(--muted);
+  --art-panel: var(--surface);
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 1rem;
+  color: var(--art-text);
+  font-size: 0.875rem;
+  animation: start-in 0.3s ease-out 0.15s both;
+}
+
+.app-loading .app-loading-art {
+  width: 9rem;
+  height: 6rem;
+  overflow: visible;
+}
+
+.app-loading-art * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.art-line {
+  fill: var(--art-line);
+}
+
+.art-accent {
+  fill: var(--art-accent);
+}
+
+.art-panel {
+  fill: var(--art-panel);
+  stroke: var(--art-line);
+  stroke-width: 2;
+}
+
+/* Drawn from its start to its end, then taken away in the same direction. */
+.art-draw {
+  fill: none;
+  stroke: var(--art-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: art-draw var(--cycle) linear infinite both;
+}
+
+@keyframes start-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes art-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  50% {
+    stroke-dashoffset: 0;
+  }
+  95%,
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loading,
+  .app-loading * {
+    animation: none;
+  }
+}
