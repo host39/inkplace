@@ -1,0 +1,104 @@
+import type { UserResponse } from "@rsauth/contracts";
+import { describeError } from "@web/api/client";
+import { fetchMe, fetchSetupStatus, signOut } from "@web/api/routes/accounts";
+import Button from "@web/components/Button/Button";
+import { ErrorView } from "@web/components/Error/ErrorView";
+import { PageTitle } from "@web/components/Layout/PageTitle";
+import { AuthCard } from "@web/components/Session/AuthCard";
+import { RegisterCard } from "@web/components/Session/RegisterCard";
+import { SignInCard } from "@web/components/Session/SignInCard";
+import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
+import { useRemote } from "@web/hooks/useRemote";
+import { log } from "@web/logging";
+import { type Session, SessionContext } from "@web/session/context";
+import { clearToken, readToken, subscribeToken } from "@web/session/token";
+import {
+  type FC,
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+
+const Loading = () => (
+  <div className="flex min-h-dvh">
+    <DefaultLoading />
+  </div>
+);
+
+const Unreachable: FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry }) => (
+  <main className="flex min-h-dvh">
+    <ErrorView title="Inkspace Is Unreachable" onRetry={onRetry}>
+      {describeError(error)}
+    </ErrorView>
+  </main>
+);
+
+const SignedOut: FC = () => {
+  const [isSigningUp, setIsSigningUp] = useState(false);
+  const { data: setup, error, reload } = useRemote("setup", fetchSetupStatus);
+
+  if (error) {
+    return <Unreachable error={error} onRetry={reload} />;
+  }
+  if (!setup) {
+    return <Loading />;
+  }
+  if (setup.needsSetup) {
+    return <RegisterCard isFirst />;
+  }
+  if (isSigningUp) {
+    return <RegisterCard isFirst={false} onSignIn={() => setIsSigningUp(false)} />;
+  }
+  return (
+    <SignInCard onSignUp={setup.registration === "off" ? undefined : () => setIsSigningUp(true)} />
+  );
+};
+
+const Pending: FC<{ onCheck: () => void; onSignOut: () => void }> = ({ onCheck, onSignOut }) => (
+  <AuthCard title="Waiting for Approval">
+    <PageTitle page="Waiting for Approval" />
+    <p className="text-muted">An administrator has to approve your account first.</p>
+    <Button onClick={onCheck}>Check Again</Button>
+    <Button variant="secondary" onClick={onSignOut}>
+      Sign Out
+    </Button>
+  </AuthCard>
+);
+
+const SignedIn: FC<{ children: ReactNode }> = ({ children }) => {
+  const { data, error, reload } = useRemote("me", fetchMe);
+  const [changed, setChanged] = useState<UserResponse>();
+  const user = changed ?? data;
+
+  const leave = useCallback(async () => {
+    try {
+      await signOut();
+    } catch (reason) {
+      // This device forgets the session anyway, and the server ends it by itself later.
+      log("warn", "web.session.sign-out.failed", { reason: String(reason) });
+    }
+    clearToken();
+  }, []);
+
+  const session = useMemo<Session | undefined>(
+    () => user && { user, setUser: setChanged, signOut: leave },
+    [user, leave]
+  );
+
+  if (!session) {
+    return error ? <Unreachable error={error} onRetry={reload} /> : <Loading />;
+  }
+  if (session.user.pending) {
+    return <Pending onCheck={reload} onSignOut={leave} />;
+  }
+  return <SessionContext value={session}>{children}</SessionContext>;
+};
+
+/** Shows the app to people who are signed in, at the address they asked for. */
+export const SessionGate: FC<{ children: ReactNode }> = ({ children }) => {
+  const token = useSyncExternalStore(subscribeToken, readToken);
+  // The key drops everything of one account before the next one appears.
+  return token ? <SignedIn key={token}>{children}</SignedIn> : <SignedOut />;
+};

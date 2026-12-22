@@ -4,7 +4,7 @@ Maps each requirement in [requirements.md](requirements.md) to the issue that de
 
 ## Existing Implementation
 
-The backend covers finding, opening, editing and saving documents in My files, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)). The web app has no screens for them yet, so the rows below that name a list, a grid or a dialog are met only by the API.
+The API and the web app cover finding, opening, editing and saving documents in My files, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)).
 
 ## Decisions That Narrow the Requirements
 

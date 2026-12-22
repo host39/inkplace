@@ -1,30 +1,31 @@
 import type { ButtonHTMLAttributes, FC, PropsWithChildren } from "react";
 
-type ButtonVariant = "blue" | "red" | "white";
+type ButtonVariant = "primary" | "secondary" | "danger" | "icon";
 
 type ButtonProps = {
   variant?: ButtonVariant;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
-const BASE_CLASSES =
-  "inline-flex items-center justify-center rounded-xs px-4 py-2 text-sm font-medium shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60";
+const LABELED =
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded border px-3.5 text-sm font-medium whitespace-nowrap sm:h-8 sm:text-[13px]";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  blue: "bg-blue-500 text-white hover:bg-blue-600",
-  red: "bg-red-500 text-white hover:bg-red-600",
-  white: "bg-white text-slate-900 hover:bg-slate-50",
+  primary: `${LABELED} border-transparent bg-accent text-on-accent hover:opacity-90`,
+  secondary: `${LABELED} border-line bg-surface text-ink hover:bg-accent-soft`,
+  danger: `${LABELED} border-transparent bg-danger text-surface hover:opacity-90`,
+  icon: "inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-hover sm:size-8",
 };
 
 const Button: FC<PropsWithChildren<ButtonProps>> = ({
   children,
-  className,
-  variant = "blue",
+  className = "",
+  variant = "primary",
   type = "button",
   ...rest
 }) => (
   <button
     type={type}
-    className={`${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${className ?? ""}`}
+    className={`${VARIANT_CLASSES[variant]} disabled:opacity-60 ${className}`}
     {...rest}
   >
     {children}

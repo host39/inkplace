@@ -75,7 +75,8 @@ async fn list_connections(
     responses(
         (status = CREATED, body = DetailsResponse<ConnectionDto>),
         (status = NOT_FOUND, description = "No such server", body = ErrorResponse),
-        (status = SERVICE_UNAVAILABLE, description = "`SOURCE_SIGN_IN_EXPIRED` for a wrong password, `SOURCE_UNAVAILABLE` when the server does not answer", body = ErrorResponse)
+        (status = UNPROCESSABLE_ENTITY, description = "The server does not accept them (`APP_PASSWORD_REFUSED`)", body = ErrorResponse),
+        (status = SERVICE_UNAVAILABLE, description = "The server does not answer (`SOURCE_UNAVAILABLE`)", body = ErrorResponse)
     )
 )]
 async fn connect(

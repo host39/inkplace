@@ -6,7 +6,6 @@ use crate::domains::connections::{
     AppPassword, CloudServer, ConnectionService, Credential, OAuthClient, ServerKind, SignInMethod,
     SignInOutcome, StartedSignIn,
 };
-use crate::error::SIGN_IN_EXPIRED;
 use crate::ports::accounts::Caller;
 use crate::testing::{ClearCipher, Connections, FakeAccounts, FakeCloud};
 
@@ -62,7 +61,7 @@ async fn connects_only_with_a_credential_that_works() {
         .connect(&world.ada, "cloud", login("wrong"))
         .await
         .expect_err("refused");
-    assert_eq!(refused.code(), SIGN_IN_EXPIRED);
+    assert_eq!(refused.code(), "APP_PASSWORD_REFUSED");
     assert!(world.connections.all().is_empty());
 
     let connection = world
