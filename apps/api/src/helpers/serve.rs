@@ -17,6 +17,7 @@ use hyper_util::rt::{TokioIo, TokioTimer};
 use hyper_util::service::TowerToHyperService;
 use tokio::net::TcpListener;
 use tokio::sync::{Semaphore, watch};
+use tokio::task::JoinSet;
 
 /// Connection limits of [`serve`].
 #[derive(Clone, Copy, Debug)]
@@ -26,6 +27,8 @@ pub struct Limits {
     pub header_read: Duration,
     /// Open connections at once. Accepting waits while the server is full.
     pub connections: usize,
+    /// Time open requests have to finish once the server is asked to stop.
+    pub shutdown: Duration,
 }
 
 impl Default for Limits {
@@ -33,11 +36,15 @@ impl Default for Limits {
         Self {
             header_read: Duration::from_secs(10),
             connections: 1024,
+            // Below the 10 seconds `docker stop` waits before it kills the process.
+            shutdown: Duration::from_secs(8),
         }
     }
 }
 
-/// Serves `app` on `listener` until `shutdown` resolves, then waits for open requests to finish.
+/// Serves `app` on `listener` until `shutdown` resolves, then gives open requests
+/// [`Limits::shutdown`] to finish and drops the rest, so a stream or a slow client cannot keep
+/// the process alive.
 pub async fn serve(
     listener: TcpListener,
     app: Router,
@@ -50,6 +57,7 @@ pub async fn serve(
         .header_read_timeout(limits.header_read);
     let slots = Arc::new(Semaphore::new(limits.connections));
     let (stop, stopping) = watch::channel(());
+    let mut connections = JoinSet::new();
     tokio::pin!(shutdown);
 
     loop {
@@ -72,7 +80,9 @@ pub async fn serve(
         let service = TowerToHyperService::new(app.clone().layer(Extension(ConnectInfo(peer))));
         let connection = builder.serve_connection(TokioIo::new(stream), service);
         let mut stopping = stopping.clone();
-        tokio::spawn(async move {
+        // The set keeps finished tasks until they are joined.
+        while connections.try_join_next().is_some() {}
+        connections.spawn(async move {
             let mut connection = pin!(connection);
             let result = tokio::select! {
                 result = connection.as_mut() => result,
@@ -92,7 +102,13 @@ pub async fn serve(
     drop(stop);
     // Every connection gives its slot back when its last request is answered.
     let all = u32::try_from(limits.connections).map_err(io::Error::other)?;
-    let _ = slots.acquire_many(all).await;
+    if tokio::time::timeout(limits.shutdown, slots.acquire_many(all))
+        .await
+        .is_err()
+    {
+        tracing::warn!("api.server.shutdown.requests-dropped");
+        connections.shutdown().await;
+    }
     Ok(())
 }
 
@@ -153,6 +169,42 @@ mod tests {
         let read = tokio::time::timeout(Duration::from_secs(5), slow.read_to_end(&mut rest)).await;
         assert!(read.is_ok(), "the server kept the slow connection open");
         assert!(get_root(address).await.starts_with("HTTP/1.1 200"));
+    }
+
+    #[tokio::test]
+    async fn stops_while_a_request_never_finishes() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let address = listener.local_addr().expect("address");
+        let (entered, running) = oneshot::channel();
+        let entered = Arc::new(std::sync::Mutex::new(Some(entered)));
+        let app = Router::new().route(
+            "/",
+            get(move || async move {
+                if let Some(entered) = entered.lock().expect("lock").take() {
+                    let _ = entered.send(());
+                }
+                std::future::pending::<()>().await;
+            }),
+        );
+        let (stop, stopped) = oneshot::channel::<()>();
+        let limits = Limits {
+            shutdown: Duration::from_millis(200),
+            ..Limits::default()
+        };
+        let server = tokio::spawn(serve(listener, app, limits, async {
+            let _ = stopped.await;
+        }));
+
+        let request = tokio::spawn(get_root(address));
+        running.await.expect("the request reached its handler");
+        stop.send(()).expect("server is running");
+
+        tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .expect("the server kept waiting for the request")
+            .expect("task")
+            .expect("served");
+        assert_eq!(request.await.expect("task"), "");
     }
 
     #[tokio::test]

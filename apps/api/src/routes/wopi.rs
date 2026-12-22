@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::extract::{OriginalUri, Path, State};
+use axum::extract::{OriginalUri, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -16,7 +16,7 @@ use inkspace_core::{
     Caller, DomainError, EditGrant, EditService, LockRequest, LockResult, PutResult,
 };
 use inkspace_editor::{Proof, WopiEditor};
-use inkspace_middleware::QueryInput;
+use inkspace_middleware::{PathParams, QueryParams};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use uuid::Uuid;
@@ -145,8 +145,8 @@ struct CheckFileInfo {
 
 async fn file_info(
     State(state): State<WopiState>,
-    Path(id): Path<Uuid>,
-    QueryInput(query): QueryInput<TokenQuery>,
+    PathParams(id): PathParams<Uuid>,
+    QueryParams(query): QueryParams<TokenQuery>,
     uri: OriginalUri,
     headers: HeaderMap,
 ) -> Result<Json<CheckFileInfo>, WopiError> {
@@ -175,8 +175,8 @@ async fn file_info(
 /// `GetFile`.
 async fn contents(
     State(state): State<WopiState>,
-    Path(id): Path<Uuid>,
-    QueryInput(query): QueryInput<TokenQuery>,
+    PathParams(id): PathParams<Uuid>,
+    QueryParams(query): QueryParams<TokenQuery>,
     uri: OriginalUri,
     headers: HeaderMap,
 ) -> Result<Response, WopiError> {
@@ -192,8 +192,8 @@ async fn contents(
 /// `Lock`, `GetLock`, `RefreshLock`, `Unlock` and `UnlockAndRelock`.
 async fn lock(
     State(state): State<WopiState>,
-    Path(id): Path<Uuid>,
-    QueryInput(query): QueryInput<TokenQuery>,
+    PathParams(id): PathParams<Uuid>,
+    QueryParams(query): QueryParams<TokenQuery>,
     uri: OriginalUri,
     headers: HeaderMap,
 ) -> Result<Response, WopiError> {
@@ -227,8 +227,8 @@ async fn lock(
 /// `PutFile`.
 async fn put(
     State(state): State<WopiState>,
-    Path(id): Path<Uuid>,
-    QueryInput(query): QueryInput<TokenQuery>,
+    PathParams(id): PathParams<Uuid>,
+    QueryParams(query): QueryParams<TokenQuery>,
     uri: OriginalUri,
     headers: HeaderMap,
     body: Body,

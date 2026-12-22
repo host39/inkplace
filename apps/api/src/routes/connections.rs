@@ -1,7 +1,7 @@
 //! Accounts on Nextcloud and OxiCloud servers.
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use inkspace_contracts::{
     CloudServerDto, ConnectRequest, ConnectionDto, DetailsResponse, ErrorResponse,
@@ -9,7 +9,7 @@ use inkspace_contracts::{
     StartedSignInDto,
 };
 use inkspace_core::{AppPassword, SignInOutcome};
-use inkspace_middleware::{HttpError, JsonBody};
+use inkspace_middleware::{HttpError, JsonBody, PathParams};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
@@ -113,7 +113,7 @@ async fn connect(
 async fn disconnect(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
-    Path(id): Path<Uuid>,
+    PathParams(id): PathParams<Uuid>,
 ) -> Result<StatusCode, HttpError> {
     state.edits.disconnect(&caller, id).await?;
     Ok(StatusCode::NO_CONTENT)

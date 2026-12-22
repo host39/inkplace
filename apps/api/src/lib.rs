@@ -15,7 +15,8 @@ use inkspace_core::{ConnectionService, EditService, LibraryService};
 use inkspace_database::DbPool;
 use inkspace_editor::WopiEditor;
 use inkspace_middleware::{
-    CorsOptions, cors, not_found, request_id, request_logger, security_headers,
+    CorsOptions, catch_panics, cors, method_not_allowed, not_found, request_id, request_logger,
+    security_headers,
 };
 use rsauth::RsAuth;
 
@@ -57,8 +58,11 @@ pub fn create_apps(dependencies: AppDependencies) -> Apps {
             editor,
             app_origin: config.app_url.origin().ascii_serialization().into(),
         };
-        let router = routes::wopi::router().fallback(not_found);
+        let router = routes::wopi::router()
+            .method_not_allowed_fallback(method_not_allowed)
+            .fallback(not_found);
         router
+            .layer(catch_panics())
             .layer(from_fn(request_logger))
             .layer(from_fn(request_id))
             .layer(from_fn(security_headers))
@@ -88,7 +92,9 @@ pub fn create_apps(dependencies: AppDependencies) -> Apps {
 
     // `layer` wraps everything added before it, so the last layer is the outermost.
     let api = router
+        .method_not_allowed_fallback(method_not_allowed)
         .fallback(not_found)
+        .layer(catch_panics())
         .layer(cors(cors_options))
         .layer(from_fn(request_logger))
         .layer(from_fn(request_id))
