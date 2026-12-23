@@ -16,7 +16,7 @@
   },
   "bundle": {
     "active": true,
-    "category": "Office",
+    "category": "Productivity",
     "shortDescription": "Documents of your own server",
     "longDescription": "Find, open and edit the documents, spreadsheets and presentations of your own Inkspace server.",
     "license": "PolyForm-Noncommercial-1.0.0",
