@@ -31,4 +31,5 @@ The package is in `apps/apk/gen/android/app/build/outputs/apk/universal/release`
 
 - Security keys do not work in the WebView. Use another second factor or a browser.
 - **Download As** in the document editor hands the file to the browser. **Download** in Inkspace saves it from the app.
+- After you trust the certificate of the document server, the first press of the back button loads the document again.
 - Tested in an emulator only.
