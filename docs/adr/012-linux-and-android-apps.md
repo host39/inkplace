@@ -16,7 +16,7 @@ The window opens the address of the server, as a browser would. The app itself b
 
 - A client always fits its server, and new features arrive with the server.
 - The API and the editors see the same origin as in a browser, so no server setting exists for the apps.
-- The app recognizes Inkspace by `<meta name="application-name" content="Inkspace">`. Only then does the page get two commands of the app: save a file, and go back to the choice of the server. The permission names the origin of this server, and no other page or frame has it.
+- The app recognizes Inkspace by `<meta name="application-name" content="Inkspace">`. Only then does the page get two commands of the app: save a file, and go back to the choice of the server. It may also open web, mail and phone links outside the app. The permission names the origin of this server, and no other page or frame has it.
 - The window has no address bar, so it stays at the server. Every other page opens in the browser of the system.
 - Addresses need `https://`, except on the same device.
 

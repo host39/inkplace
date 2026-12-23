@@ -13,7 +13,6 @@ use crate::certificate::Trusted;
 pub struct Settings {
     /// Set once a server answered as Inkspace.
     pub server: Option<Url>,
-    #[serde(default)]
     pub trusted: Vec<Trusted>,
 }
 
