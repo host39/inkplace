@@ -89,7 +89,7 @@ RSAuth reads its settings from `AUTH_*` variables; its [reference](https://githu
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `AUTH_SETUP_TOKEN` | For the first account | Whoever registers first must know it and becomes the administrator |
+| `AUTH_SETUP_TOKEN` | For the first account | Whoever registers first must know it and becomes the administrator. The sample's value is refused outside `local` |
 | `AUTH_OPAQUE_SETUP` | Yes | Secret of the password protocol. Losing or changing it locks every password account out |
 | `AUTH_ENCRYPTION_KEY` | Yes | Seals display names in the database |
 | `AUTH_VAULT` | No | `true` lets people turn on [end-to-end encryption](./adr/009-end-to-end-encryption.md) of Inkspace Storage. Do not turn it off again while accounts use it, because they could not unlock their files |
