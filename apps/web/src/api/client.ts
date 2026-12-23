@@ -122,3 +122,7 @@ export async function apiBlob(path: string): Promise<Blob> {
   const response = await send(path, {});
   return response.blob();
 }
+
+export function codeOf(error: unknown): string | undefined {
+  return error instanceof ApiError ? error.code : undefined;
+}

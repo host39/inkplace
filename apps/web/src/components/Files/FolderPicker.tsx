@@ -5,7 +5,7 @@ import { SourceBadge } from "@web/components/Icon/SourceBadge";
 import { useRemote } from "@web/hooks/useRemote";
 import { useLibrary } from "@web/library/context";
 import { fetchEntries } from "@web/library/documents";
-import { canSaveIn, sameEntry } from "@web/library/files";
+import { canSaveIn, describePlace, sameEntry } from "@web/library/files";
 import { type FC, type ReactNode, useState } from "react";
 
 type FolderPickerProps = {
@@ -39,7 +39,7 @@ const Subfolders: FC<FolderPickerProps & { place: PlaceDto; depth: number }> = (
   const { data, error } = useRemote(`${place.sourceId}/${place.path}`, (signal) =>
     fetchEntries(place, signal)
   );
-  const indent = { paddingLeft: `${depth * 20 + 34}px` };
+  const indent = { paddingLeft: `${depth * 22 + 10}px` };
   if (error) {
     return (
       <p style={indent} className="py-1 text-xs text-danger">
@@ -85,51 +85,74 @@ const Folder: FC<FolderProps> = ({
   return (
     <>
       <div
-        style={{ paddingLeft: `${depth * 20}px` }}
+        style={{ paddingLeft: `${depth * 22}px` }}
         className={`flex items-center rounded-md ${
           isChosen ? "bg-accent-soft text-accent-ink" : "hover:bg-hover"
         }`}
       >
         <button
           type="button"
+          aria-pressed={isChosen}
+          disabled={!canWrite}
+          className={`flex h-10 min-w-0 items-center gap-2 pl-2.5 text-left text-[13px] sm:h-8 ${
+            isChosen ? "font-semibold" : ""
+          }`}
+          onClick={isOnlyFolders ? toggle : () => onChange(place)}
+        >
+          {icon}
+          <span className="min-w-0 truncate">{name}</span>
+        </button>
+        <button
+          type="button"
           aria-label={isOpen ? `Hide Folders in ${name}` : `Show Folders in ${name}`}
           aria-expanded={isOpen}
-          className="flex size-9 items-center justify-center sm:size-7"
+          className="mr-auto flex size-10 shrink-0 items-center justify-center text-muted sm:size-8"
           onClick={toggle}
         >
           <LineIcon name={isOpen ? "chevronDown" : "chevronRight"} className="size-3.5" />
         </button>
-        <button
-          type="button"
-          aria-pressed={isChosen}
-          disabled={!canWrite}
-          className="flex h-9 min-w-0 flex-1 items-center gap-2 pr-2 text-left text-[13px] font-medium sm:h-7"
-          onClick={isOnlyFolders ? toggle : () => onChange(place)}
-        >
-          {icon}
-          <span className="min-w-0 flex-1 truncate">{name}</span>
-          {!canWrite && <span className="pill bg-hover text-muted">Read Only</span>}
-        </button>
+        {!canWrite && <span className="pill mr-2 bg-hover text-muted">Read Only</span>}
       </div>
       {isOpen && <Subfolders place={place} depth={depth + 1} value={value} onChange={onChange} />}
     </>
   );
 };
 
-/** A tree of the folders in every source that loads as people open it. */
+/**
+ * A tree of the folders in every source that loads as people open it. On a phone it stays behind
+ * the folder that is chosen until somebody wants another one.
+ */
 export const FolderPicker: FC<FolderPickerProps> = (picker) => {
-  const { sources } = useLibrary();
+  const { sources, findSource } = useLibrary();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const chosen = findSource(picker.value.sourceId);
   return (
-    <fieldset className="flex flex-col gap-1.5">
+    <fieldset className="flex min-w-0 flex-col gap-1.5">
       <legend className="mb-1.5 text-xs font-medium text-muted">Save In</legend>
-      <div className="max-h-56 overflow-y-auto rounded-md border border-line p-1">
+      <button
+        type="button"
+        aria-expanded={isExpanded}
+        className="flex h-12 items-center gap-3 rounded-lg border border-line px-3 text-[15px] sm:hidden"
+        onClick={() => setIsExpanded((current) => !current)}
+      >
+        {chosen && <SourceBadge kind={chosen.kind} size="large" />}
+        <span className="min-w-0 flex-1 truncate text-left">
+          {describePlace(chosen, picker.value.path)}
+        </span>
+        <LineIcon name={isExpanded ? "chevronDown" : "chevronRight"} className="size-4" />
+      </button>
+      <div
+        className={`max-h-56 overflow-y-auto rounded-lg border border-line p-1.5 ${
+          isExpanded ? "" : "max-sm:hidden"
+        }`}
+      >
         {sources.map((source: SourceDto) => (
           <Folder
             key={source.id}
             place={{ sourceId: source.id, path: "" }}
             name={source.name}
             depth={0}
-            icon={<SourceBadge source={source} />}
+            icon={<SourceBadge kind={source.kind} size="medium" />}
             canWrite={source.isWritable}
             isOnlyFolders={source.isWritable && !canSaveIn(source, "")}
             {...picker}

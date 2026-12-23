@@ -45,6 +45,19 @@ impl Found {
         }
     }
 
+    /// A document of `source`, of which the person opened `opened`.
+    fn in_source<'a>(
+        source: &SourceId,
+        entry: Entry,
+        mut opened: impl Iterator<Item = &'a Opened>,
+    ) -> Self {
+        let last = opened.find(|opened| opened.path == entry.path);
+        Self {
+            opened_at: last.map(|opened| opened.at),
+            ..Self::new(source.clone(), entry)
+        }
+    }
+
     /// What is left of a document whose source does not answer.
     fn remembered(opened: &Opened) -> Self {
         Self {
@@ -186,16 +199,9 @@ impl LibraryService {
                 Err(error) => tracing::warn!(error = %error, "library.lookup.failed"),
             }
         }
-        let documents = entries.into_iter().map(|entry| {
-            let at = opened
-                .iter()
-                .find(|opened| opened.path == entry.path)
-                .map(|opened| opened.at);
-            Found {
-                opened_at: at,
-                ..Found::new(source.info().id.clone(), entry)
-            }
-        });
+        let documents = entries
+            .into_iter()
+            .map(|entry| Found::in_source(&source.info().id, entry, opened.iter().copied()));
         (documents.collect(), None)
     }
 
@@ -213,15 +219,20 @@ impl LibraryService {
         caller: &Caller,
         source: &SourceId,
         folder: &DocumentPath,
-    ) -> DomainResult<Vec<Entry>> {
-        let source = self.catalog.find(caller, source).await?;
-        let mut entries = source.list(folder).await?;
+    ) -> DomainResult<Vec<Found>> {
+        let files = self.catalog.find(caller, source).await?;
+        let mut entries = files.list(folder).await?;
         entries.retain(|entry| entry.is_folder || entry.kind().is_some());
         entries.sort_by_cached_key(|entry| {
             let name = entry.path.name();
             (!entry.is_folder, name.to_lowercase(), name.to_owned())
         });
-        Ok(entries)
+        let mut opened = self.opened.list(caller.user_id).await?;
+        opened.retain(|opened| opened.source == *source);
+        let found = entries
+            .into_iter()
+            .map(|entry| Found::in_source(source, entry, opened.iter()));
+        Ok(found.collect())
     }
 
     pub async fn read(

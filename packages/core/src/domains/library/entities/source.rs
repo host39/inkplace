@@ -63,6 +63,13 @@ pub enum SourceKind {
     OxiCloud,
 }
 
+impl SourceKind {
+    /// Whether the files are on another server than Inkspace.
+    pub fn is_remote(self) -> bool {
+        matches!(self, Self::Nextcloud | Self::OxiCloud)
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SourceInfo {
     pub id: SourceId,

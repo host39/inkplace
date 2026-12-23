@@ -10,13 +10,13 @@ export const SettingsRail: FC = () => {
   return (
     <nav
       aria-label="Settings"
-      className="flex shrink-0 gap-0.5 px-2.5 py-3 max-md:overflow-x-auto max-md:border-b max-md:border-line md:w-[232px] md:flex-col"
+      className="flex w-[232px] shrink-0 flex-col gap-0.5 px-2.5 py-3 max-md:hidden"
     >
       <Link to={path.home} className="rail-item hover:bg-hover">
         <LineIcon name="back" />
-        <span className="max-md:sr-only">Back to Files</span>
+        Back to Files
       </Link>
-      <h2 className="px-2.5 pt-5 pb-1.5 text-xs font-medium tracking-wider text-muted uppercase max-md:sr-only">
+      <h2 className="px-2.5 pt-5 pb-1.5 text-xs font-semibold tracking-wider text-muted uppercase">
         Settings
       </h2>
       {settingsItems(user.role).map(({ to, label, icon }) => (

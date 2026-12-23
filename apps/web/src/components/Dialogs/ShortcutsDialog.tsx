@@ -1,40 +1,62 @@
+import { Key } from "@web/components/Icon/Key";
 import { Modal } from "@web/components/Modal/Modal";
 import { useLibrary } from "@web/library/context";
 import type { FC } from "react";
 
-const SHORTCUTS: [string, string[]][] = [
-  ["Search", ["/"]],
-  ["Create", ["C"]],
-  ["Go to Home", ["G", "H"]],
-  ["Go to Sources", ["G", "S"]],
-  ["Move Between Files", ["↑", "↓"]],
-  ["Open", ["Enter"]],
-  ["Details", ["I"]],
-  ["Switch List and Grid", ["V"]],
-  ["Help", ["?"]],
+type Shortcut = [label: string, keys: string[]];
+
+const GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
+  {
+    title: "Anywhere",
+    shortcuts: [
+      ["Show Shortcuts", ["Shift", "?"]],
+      ["Search", ["/"]],
+      ["Create", ["C"]],
+      ["Go Home", ["G", "then", "H"]],
+      ["Go to Sources", ["G", "then", "S"]],
+    ],
+  },
+  {
+    title: "File Lists",
+    shortcuts: [
+      ["Move Between Files", ["↑", "↓"]],
+      ["Open File", ["Enter"]],
+      ["Show Details", ["I"]],
+      ["Switch List and Grid", ["V"]],
+    ],
+  },
+  {
+    title: "Editors",
+    shortcuts: [
+      ["Save Now", ["Ctrl", "S"]],
+      ["Print", ["Ctrl", "P"]],
+    ],
+  },
 ];
 
 export const ShortcutsDialog: FC = () => {
   const { openDialog } = useLibrary();
   return (
-    <Modal title="Keyboard Shortcuts" onClose={() => openDialog(undefined)}>
-      <dl className="text-[13px]">
-        {SHORTCUTS.map(([label, keys]) => (
-          <div key={label} className="flex justify-between border-b border-line py-2">
-            <dt>{label}</dt>
-            <dd className="flex gap-1">
-              {keys.map((key) => (
-                <kbd
-                  key={key}
-                  className="min-w-6 rounded border border-line bg-canvas px-1.5 text-center font-sans text-xs leading-5"
-                >
-                  {key}
-                </kbd>
+    <Modal title="Keyboard Shortcuts" size="wide" onClose={() => openDialog(undefined)}>
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
+        {GROUPS.map(({ title, shortcuts }) => (
+          <section key={title}>
+            <h3 className="border-b border-line pb-2 text-xs font-semibold text-muted">{title}</h3>
+            <dl className="text-[13px]">
+              {shortcuts.map(([label, keys]) => (
+                <div key={label} className="flex justify-between gap-3 border-b border-line py-2">
+                  <dt>{label}</dt>
+                  <dd className="flex gap-1">
+                    {keys.map((key) => (
+                      <Key key={key}>{key}</Key>
+                    ))}
+                  </dd>
+                </div>
               ))}
-            </dd>
-          </div>
+            </dl>
+          </section>
         ))}
-      </dl>
+      </div>
     </Modal>
   );
 };

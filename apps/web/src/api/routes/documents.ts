@@ -7,7 +7,11 @@ import {
   entrySchema,
   listResponseSchema,
   type PlaceDto,
+  type SearchResultsDto,
+  type SourceCheckDto,
   type SourceDto,
+  searchResultsSchema,
+  sourceCheckSchema,
   sourceSchema,
 } from "@inkspace/contracts";
 import { apiBlob, apiFetch, apiSend } from "@web/api/client";
@@ -19,11 +23,11 @@ export const MAX_DOCUMENTS = 200;
 export type DocumentsFilter = {
   source?: string;
   kind?: DocumentKindDto;
-  query?: string;
-  limit?: number;
 };
 
 const sourcesResponse = listResponseSchema(sourceSchema);
+const checksResponse = listResponseSchema(sourceCheckSchema);
+const searchResponse = detailsResponseSchema(searchResultsSchema);
 const entriesResponse = listResponseSchema(entrySchema);
 const documentsResponse = detailsResponseSchema(documentsSchema);
 const entryResponse = detailsResponseSchema(entrySchema);
@@ -36,17 +40,37 @@ export async function fetchSources(signal?: AbortSignal): Promise<SourceDto[]> {
   return (await apiFetch(API.sources, sourcesResponse, { signal })).items;
 }
 
+/** What is in every source and whether it answers. A new check asks the sources again. */
+export async function fetchChecks(signal?: AbortSignal, isNew = false): Promise<SourceCheckDto[]> {
+  const url = isNew ? `${API.checks}?refresh=true` : API.checks;
+  return (await apiFetch(url, checksResponse, { signal })).items;
+}
+
+export type SearchFilter = {
+  query: string;
+  kind?: DocumentKindDto;
+  source?: string;
+  /** Moments, as RFC 3339. */
+  changedAfter?: string;
+  changedBefore?: string;
+};
+
+/** Files whose name or text has the words. */
+export async function searchDocuments(
+  filter: SearchFilter,
+  signal?: AbortSignal
+): Promise<SearchResultsDto> {
+  const given = Object.entries(filter).filter(([, value]) => value);
+  const query = new URLSearchParams(given);
+  return (await apiFetch(`${API.search}?${query}`, searchResponse, { signal })).data;
+}
+
 export async function fetchDocuments(
   filter: DocumentsFilter,
   signal?: AbortSignal
 ): Promise<DocumentsDto> {
-  const query = new URLSearchParams({ limit: String(filter.limit ?? MAX_DOCUMENTS) });
-  for (const name of ["source", "kind", "query"] as const) {
-    const value = filter[name];
-    if (value) {
-      query.set(name, value);
-    }
-  }
+  const given = Object.entries({ ...filter, limit: String(MAX_DOCUMENTS) });
+  const query = new URLSearchParams(given.filter(([, value]) => value));
   return (await apiFetch(`${API.documents}?${query}`, documentsResponse, { signal })).data;
 }
 

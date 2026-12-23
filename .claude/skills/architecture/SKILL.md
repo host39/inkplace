@@ -22,9 +22,11 @@ Dependencies point inward: adapters depend on the domain, never the reverse. See
 | --- | --- | --- |
 | `packages/core` (`inkspace-core`) | Entities, services, repository traits (ports), `DomainError`, shared types | `axum`, `sqlx`, `utoipa`, `tower*`, `hyper`, database, contracts, middleware, logger, apps |
 | `packages/cloud` (`inkspace-cloud`) | Nextcloud and OxiCloud accounts as sources | apps, database, contracts, middleware, other adapters except security |
+| `packages/text` (`inkspace-text`) | Text of documents for the search | apps, database, contracts, middleware, other adapters |
+| `packages/assistant` (`inkspace-assistant`) | Client of the language model | apps, database, contracts, middleware, other adapters except security |
 | `packages/editor` (`inkspace-editor`) | Discovery and proof of the document server | apps, database, contracts, middleware, other adapters except security |
 | `packages/security` (`inkspace-security`) | Cipher and the HTTP client of the adapters | apps, database, contracts, middleware, other adapters |
-| `packages/storage` (`inkspace-storage`) | My files, folders of the server, the spool | apps, database, contracts, middleware, other adapters |
+| `packages/storage` (`inkspace-storage`) | Inkspace Storage, folders of the server, the spool | apps, database, contracts, middleware, other adapters |
 | `packages/database` (`inkspace-database`) | Postgres pool, env parsing, migrations, seed, sqlx repositories | apps, middleware, `axum`, `utoipa` |
 | `packages/contracts` (`inkspace-contracts` + `@inkspace/contracts`) | Request/response DTOs, OpenAPI schemas, TS bindings, Zod schemas | database, apps, `axum`, `sqlx` |
 | `packages/middleware` (`inkspace-middleware`) | CORS, error handler, request id, request logger, `JsonBody` | database, `sqlx` |

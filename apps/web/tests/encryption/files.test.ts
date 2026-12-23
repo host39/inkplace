@@ -40,8 +40,13 @@ async function serve(url: URL, request: RequestInit): Promise<Response> {
   const [, , route, id = "", part] = url.pathname.split("/");
   const { method = "GET", body } = request;
   if (route === "documents") {
-    const about = { sourceId: "my-files", isFolder: false, size: 1, canWrite: true };
-    const documents = [...plain.keys()].map((path) => ({ ...about, path, name: path }));
+    const file = { isFolder: false, size: 1, isReachable: true, canWrite: true };
+    const documents = [...plain.keys()].map((path) => ({
+      ...file,
+      sourceId: "my-files",
+      path,
+      name: path,
+    }));
     return answer({ documents, sources: [] });
   }
   if (route === "sources") {

@@ -44,7 +44,7 @@ pub struct SaveEncryptedFileRequest {
     pub content_id: String,
     pub kid: String,
     pub sealed: String,
-    /// The plain file in My files that this one was made from. It is deleted.
+    /// The plain file in Inkspace Storage that this one was made from. It is deleted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces: Option<String>,
 }

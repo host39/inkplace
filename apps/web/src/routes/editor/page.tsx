@@ -13,7 +13,8 @@ import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
 import { useVault } from "@web/encryption/vault";
 import { useRemote } from "@web/hooks/useRemote";
 import { useLibrary } from "@web/library/context";
-import { fileName, MY_FILES } from "@web/library/files";
+import { fileName, MY_FILES, sourceName } from "@web/library/files";
+import { formatTime } from "@web/library/format";
 import { log } from "@web/logging";
 import NotFoundPage from "@web/routes/not-found/page";
 import { readHash } from "@web/routes/path";
@@ -52,12 +53,25 @@ const OpenDocument: FC<{ opened: OpenEditDto; onReopen: () => void }> = ({ opene
   const place = edit.savedAs ?? edit.place;
   const isReadOnly = opened.access === "view";
   const { findSource } = useLibrary();
-  const saving = edit.unsaved
-    ? "Not Saved Yet"
-    : `Saves to ${findSource(place.sourceId)?.name ?? "Its Source"}`;
+  const source = sourceName(findSource(place.sourceId));
+  const describeSaving = () => {
+    if (isReadOnly) {
+      return "Opened Read Only";
+    }
+    if (edit.unsaved) {
+      return "Not Saved Yet";
+    }
+    return edit.savedAt
+      ? `Saved to ${source} at ${formatTime(edit.savedAt)}`
+      : `Saves to ${source}`;
+  };
   return (
     <>
-      <EditorHeader place={place} status={isReadOnly ? "View Only" : saving} />
+      <EditorHeader
+        place={place}
+        status={describeSaving()}
+        isSaved={!isReadOnly && !edit.unsaved && !!edit.savedAt}
+      />
       <AccessNotice opened={opened} onReopen={onReopen} />
       {!isReadOnly && <SaveNotice edit={edit} onChange={setEdit} onReopen={onReopen} />}
       <EditorFrame opened={opened} title={`Editor for ${fileName(place.path)}`} />

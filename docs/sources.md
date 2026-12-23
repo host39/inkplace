@@ -1,6 +1,6 @@
 # Sources
 
-A source is a place documents live in. Everyone has **My files**, which Inkspace keeps in `DATA_DIR`. The operator adds folders of the server and Nextcloud or OxiCloud servers in a TOML file and names it in `SOURCES_FILE`. Inkspace reads it at startup and refuses to start when something in it is wrong.
+A source is a place documents live in. Everyone has **Inkspace Storage**, which Inkspace keeps in `DATA_DIR`. The operator adds folders of the server and Nextcloud or OxiCloud servers in a TOML file and names it in `SOURCES_FILE`. Inkspace reads it at startup and refuses to start when something in it is wrong.
 
 ```toml
 [[folder]]
@@ -50,7 +50,7 @@ Each person connects their own account and sees what that account sees.
 | `ca_certificate` | No | none | PEM file with the certificate of the server or of the authority that signed it, trusted for this server in addition to the authorities of the system |
 | `oauth` | No | none | Nextcloud only, see below |
 
-Verification of certificates cannot be turned off. Use `https` unless the server is on the same machine or private network.
+Verification of certificates cannot be turned off. Administrators see the listed certificates under **Settings, Trusted Certificates**. Use `https` unless the server is on the same machine or private network.
 
 ### Nextcloud
 

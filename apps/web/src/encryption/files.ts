@@ -1,4 +1,4 @@
-// My files of an encrypted account. The server only holds sealed records and sealed content, so
+// Inkspace Storage of an encrypted account. The server only holds sealed records and sealed content, so
 // names, folders, sizes and searches exist in the browser alone.
 
 import type { EncryptedFileDto, EntryDto } from "@inkspace/contracts";
@@ -13,6 +13,7 @@ import {
 } from "@web/api/routes/encryption";
 import { blankDocument } from "@web/encryption/blank";
 import { attempt, loadModule, openContent, sealContent } from "@web/encryption/module";
+import { readOpened } from "@web/encryption/opened";
 import { checkVault, requireKey } from "@web/encryption/vault";
 import { fileName, freePath, kindOf, MY_FILES, parentPath } from "@web/library/files";
 import { log } from "@web/logging";
@@ -79,15 +80,25 @@ export async function findFile(path: string): Promise<OwnFile> {
   const { files } = await listFiles();
   const file = files.find((candidate) => candidate.path === path);
   if (!file) {
-    throw refusal("This file is no longer in My files.", "ENTITY_NOT_FOUND");
+    throw refusal("This file is no longer in Inkspace Storage.", "ENTITY_NOT_FOUND");
   }
   return file;
 }
 
-export function toEntry({ path, size, modifiedAt }: OwnFile): EntryDto {
+export function toEntry({ id, path, size, modifiedAt }: OwnFile): EntryDto {
   const name = fileName(path);
-  const about = { kind: kindOf(name), isFolder: false, size, modifiedAt, canWrite: true };
-  return { sourceId: MY_FILES, path, name, ...about };
+  return {
+    sourceId: MY_FILES,
+    path,
+    name,
+    kind: kindOf(name),
+    isFolder: false,
+    size,
+    modifiedAt,
+    openedAt: readOpened()[id],
+    isReachable: true,
+    canWrite: true,
+  };
 }
 
 /** What is directly in a folder. A folder exists for as long as there is a file in it. */
@@ -105,7 +116,7 @@ export function listFolder(files: OwnFile[], folder: string): EntryDto[] {
     }
     const [name = ""] = file.path.slice(start.length).split("/", 1);
     const path = `${start}${name}`;
-    const about = { isFolder: true, size: 0, canWrite: true };
+    const about = { isFolder: true, size: 0, isReachable: true, canWrite: true };
     folders.set(path, { sourceId: MY_FILES, path, name, ...about });
   }
   return [...folders.values(), ...entries];

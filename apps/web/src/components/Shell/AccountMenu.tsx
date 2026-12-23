@@ -25,7 +25,12 @@ export const Avatar: FC<{ name: string }> = ({ name }) => (
   </span>
 );
 
-export const AccountMenu: FC = () => {
+type AccountMenuProps = {
+  /** Leaves out the name, where a document needs the room. */
+  isCompact?: boolean;
+};
+
+export const AccountMenu: FC<AccountMenuProps> = ({ isCompact = false }) => {
   const { user, signOut } = useSession();
   const { openDialog } = useLibrary();
   const navigate = useNavigate();
@@ -36,22 +41,26 @@ export const AccountMenu: FC = () => {
       trigger={
         <>
           <Avatar name={user.displayName} />
-          <span className="max-w-40 truncate text-[13px] font-medium max-md:hidden">
-            {user.displayName}
-          </span>
-          <LineIcon name="more" />
+          {!isCompact && (
+            <span className="max-w-40 truncate text-[13px] font-medium max-md:hidden">
+              {user.displayName}
+            </span>
+          )}
+          <LineIcon name="more" className="ml-1 size-[18px]" />
         </>
       }
       triggerClassName="flex items-center gap-2 rounded-md p-1 hover:bg-hover"
     >
-      <div className="mb-1 border-b border-line px-2.5 py-1.5">
+      <div className="mb-1 min-w-56 border-b border-line px-2.5 pt-1 pb-2.5">
         <div className="font-medium">{user.displayName}</div>
-        <div className="text-xs text-muted">{user.username}</div>
+        <div className="text-xs text-muted">
+          {user.username} · {window.location.host}
+        </div>
       </div>
       <MenuItem icon="settings" onSelect={() => navigate(path.settings)}>
         Settings
       </MenuItem>
-      <MenuItem icon="help" onSelect={() => openDialog({ type: "shortcuts" })}>
+      <MenuItem icon="help" shortcut="Shift ?" onSelect={() => openDialog({ type: "shortcuts" })}>
         Help
       </MenuItem>
       <MenuItem icon="signOut" onSelect={signOut}>

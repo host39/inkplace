@@ -7,11 +7,11 @@ type ButtonProps = {
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
 const LABELED =
-  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded border px-3.5 text-sm font-medium whitespace-nowrap sm:h-8 sm:text-[13px]";
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium whitespace-nowrap sm:h-8 sm:text-[13px]";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: `${LABELED} border-transparent bg-accent text-on-accent hover:opacity-90`,
-  secondary: `${LABELED} border-line bg-surface text-ink hover:bg-accent-soft`,
+  primary: `${LABELED} border-transparent bg-accent text-on-accent hover:bg-accent-hover`,
+  secondary: `${LABELED} border-line bg-surface text-ink hover:bg-hover`,
   danger: `${LABELED} border-transparent bg-danger text-surface hover:opacity-90`,
   icon: "inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-hover sm:size-8",
 };

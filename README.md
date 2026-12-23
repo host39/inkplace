@@ -97,9 +97,11 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 | `apps/web` | `@inkspace/web` | Rsbuild and React Router SPA |
 | `packages/core` | `inkspace-core` | Domain entities, services, ports, shared errors and types |
 | `packages/cloud` | `inkspace-cloud` | Nextcloud and OxiCloud accounts as sources |
+| `packages/text` | `inkspace-text` | The text of documents, for the search |
+| `packages/assistant` | `inkspace-assistant` | The language model behind the assistant |
 | `packages/editor` | `inkspace-editor` | The document server: pages per file type and its signatures |
 | `packages/security` | `inkspace-security` | Sealed credentials and the HTTP client for other servers |
-| `packages/storage` | `inkspace-storage` | My files, folders of the server, changes that wait to be saved |
+| `packages/storage` | `inkspace-storage` | Inkspace Storage, folders of the server, changes that wait to be saved |
 | `packages/vault` | `inkspace-vault` | End-to-end encryption for the web app, as WebAssembly |
 | `packages/database` | `inkspace-database` | Postgres pool, env, migrations, seed, sqlx repositories |
 | `packages/middleware` | `inkspace-middleware` | CORS, error handler, request id, request logger |

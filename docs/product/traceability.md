@@ -4,7 +4,7 @@ Maps each requirement in [requirements.md](requirements.md) to the issue that de
 
 ## Existing Implementation
 
-The API and the web app cover finding, opening, editing and saving documents in My files, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)). People can encrypt My files end to end and still edit them ([ADR-009](../adr/009-end-to-end-encryption.md), #25 and #26).
+The API and the web app cover finding, opening, editing and saving documents in Inkspace Storage, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)). People can encrypt Inkspace Storage end to end and still edit them ([ADR-009](../adr/009-end-to-end-encryption.md), #25 and #26).
 
 ## Decisions That Narrow the Requirements
 
@@ -33,7 +33,7 @@ The API and the web app cover finding, opening, editing and saving documents in 
 | Rust browsing server with document, spreadsheet and presentation entry points | #4 |
 | `office`, `docs`, `sheets`, `slides` hostnames | #4, as optional deployment choices; the names are placeholders |
 | Vetted document server integrated in the manner of Nextcloud's editor integration | #3 (choice), #5 (integration, WOPI per ADR-006) |
-| Compare EuroOffice, OnlyOffice components and GenOffice, including AI integration | #3, answered in ADR-007; AI features are deferred |
+| Compare EuroOffice, OnlyOffice components and GenOffice, including AI integration | #3, answered in ADR-007; the assistant of ADR-011 works with any model server |
 
 ## Trusted Clients and Sensible Resource Use
 

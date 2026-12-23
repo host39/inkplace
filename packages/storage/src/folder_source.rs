@@ -185,7 +185,7 @@ impl FolderSource {
         }
     }
 
-    /// The folder a new version of `path` goes to. My files grows folders as they are named.
+    /// The folder a new version of `path` goes to. Inkspace Storage grows folders as they are named.
     fn destination(&self, path: &DocumentPath) -> DomainResult<Dir> {
         let parent = path.parent();
         if self.info.kind == SourceKind::MyFiles && !parent.is_root() {

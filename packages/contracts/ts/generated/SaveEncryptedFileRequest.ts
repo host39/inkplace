@@ -6,6 +6,6 @@ export type SaveEncryptedFileRequest = {
  */
 revision?: number, contentId: string, kid: string, sealed: string, 
 /**
- * The plain file in My files that this one was made from. It is deleted.
+ * The plain file in Inkspace Storage that this one was made from. It is deleted.
  */
 replaces?: string, };

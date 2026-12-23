@@ -8,6 +8,7 @@ import { Notice } from "@web/components/Notice/Notice";
 import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
 import { type Editor, startEditor } from "@web/encryption/editor";
 import { findFile, type OwnFile, readFile } from "@web/encryption/files";
+import { noteOpened } from "@web/encryption/opened";
 import { useSaving } from "@web/encryption/useSaving";
 import { useVault } from "@web/encryption/vault";
 import { useAction } from "@web/hooks/useAction";
@@ -82,7 +83,10 @@ const OpenDocument: FC<OpenProps> = ({ opened, kind, editorUrl, onReopen }) => {
       editorUrl,
       { ...document, isDark: isDark(), person: user.displayName },
       {
-        onOpened: () => setState("open"),
+        onOpened: () => {
+          setState("open");
+          noteOpened(opened.file.id);
+        },
         onChanged: () => canEdit && noteChange(),
         onFailed: (reason) => {
           log("warn", "web.editor.failed", { reason });
@@ -124,7 +128,7 @@ const OpenDocument: FC<OpenProps> = ({ opened, kind, editorUrl, onReopen }) => {
 
   const status = () => {
     if (!canEdit) {
-      return "View Only";
+      return "Opened Read Only";
     }
     if (isSaving) {
       return "Saving";
@@ -137,6 +141,7 @@ const OpenDocument: FC<OpenProps> = ({ opened, kind, editorUrl, onReopen }) => {
       <EditorHeader
         place={placeOf(file)}
         status={state === "open" && status()}
+        isSaved={canEdit && !isSaving && !hasChanges}
         onLeave={async () => {
           if (!hasChanges || (await saving.save())) {
             navigate(path.home);
@@ -232,7 +237,7 @@ export const EncryptedDocument: FC<{ place: PlaceDto }> = ({ place }) => {
       <EditorHeader place={place} />
       {!isOpen && (
         <div className="mx-auto w-full max-w-md p-5">
-          <h2 className="mb-4 text-lg font-semibold">Unlock My Files</h2>
+          <h2 className="mb-4 text-lg font-semibold">Unlock Inkspace Storage</h2>
           <UnlockForm />
         </div>
       )}

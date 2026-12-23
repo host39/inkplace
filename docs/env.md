@@ -20,7 +20,7 @@ Invalid or missing variables stop the process with a dotted key and every offend
 | `PORT` | No | `3000` | HTTP port |
 | `LOG_LEVEL` | No | `info` | `debug`, `info`, `warn`, or `error` |
 | `APP_URL` | No | `http://localhost:4000` | Where people open the web app. OAuth2 sends them back to `<APP_URL>/connections/callback` |
-| `DATA_DIR` | No | `data` | Folder for My files (`files/<user id>`) and for changes that wait to be saved (`spool`) and encrypted files (`encrypted`). Back it up together with the database |
+| `DATA_DIR` | No | `data` | Folder for Inkspace Storage (`files/<user id>`) and for changes that wait to be saved (`spool`) and encrypted files (`encrypted`). Back it up together with the database |
 | `MAX_FILE_MB` | No | `100` | Largest file Inkspace stores or saves |
 | `SECRET_KEY` | Yes | none | 32 random bytes in Base64 that seal the credentials of connected accounts. When it is lost, people connect their accounts again |
 | `SOURCES_FILE` | No | none | TOML file with folders and servers ([sources](./sources.md)) |
@@ -73,6 +73,16 @@ The document server cannot read encrypted documents. They open in an [editor tha
 | `BROWSER_EDITOR_PORT` | No | `3002` | Port of the editor, on `HOST` |
 | `BROWSER_EDITOR_URL` | No | `http://localhost:<BROWSER_EDITOR_PORT>` | Where browsers reach that port. Must be another origin than `APP_URL`, without a path |
 
+## Assistant
+
+Without `AI_URL` the web app shows no assistant. The model gets excerpts of people's documents ([ADR-011](./adr/011-search-and-assistant.md#assistant)).
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `AI_URL` | No | none | Server with the chat completions API, up to the part before `/chat/completions` (`http://localhost:11434/v1` for Ollama) |
+| `AI_MODEL` | With `AI_URL` | none | Name of the model on that server |
+| `AI_API_KEY` | No | none | Key for that server |
+
 ## Authentication
 
 RSAuth reads its settings from `AUTH_*` variables; its [reference](https://github.com/atb00ker/rsauth/blob/main/docs/reference.md) lists them all. These matter from the start:
@@ -82,7 +92,7 @@ RSAuth reads its settings from `AUTH_*` variables; its [reference](https://githu
 | `AUTH_SETUP_TOKEN` | For the first account | Whoever registers first must know it and becomes the administrator |
 | `AUTH_OPAQUE_SETUP` | Yes | Secret of the password protocol. Losing or changing it locks every password account out |
 | `AUTH_ENCRYPTION_KEY` | Yes | Seals display names in the database |
-| `AUTH_VAULT` | No | `true` lets people turn on [end-to-end encryption](./adr/009-end-to-end-encryption.md) of My files. Do not turn it off again while accounts use it, because they could not unlock their files |
+| `AUTH_VAULT` | No | `true` lets people turn on [end-to-end encryption](./adr/009-end-to-end-encryption.md) of Inkspace Storage. Do not turn it off again while accounts use it, because they could not unlock their files |
 
 `server setup <env file>` adds `AUTH_OPAQUE_SETUP`, `AUTH_ENCRYPTION_KEY` and `SECRET_KEY` to an env file when they are missing and leaves existing values alone. `make setup` runs it.
 

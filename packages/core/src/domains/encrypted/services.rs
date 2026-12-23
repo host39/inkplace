@@ -63,7 +63,7 @@ impl EncryptedFileService {
     }
 
     /// Stores a new file, or the next version of the file with this `revision`. `replaces` is the
-    /// plain file in My files that this one was made from. It is deleted.
+    /// plain file in Inkspace Storage that this one was made from. It is deleted.
     pub async fn save(
         &self,
         caller: &Caller,
@@ -123,7 +123,7 @@ impl EncryptedFileService {
         self.contents.remove(file.content_id).await
     }
 
-    /// Puts a file back in My files as `content`, which the browser opened, for a person who turns
+    /// Puts a file back in Inkspace Storage as `content`, which the browser opened, for a person who turns
     /// encryption off. Never replaces a file.
     pub async fn restore(
         &self,

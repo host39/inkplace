@@ -1,0 +1,22 @@
+meta {
+  name: 02-02 Search Needs A Session
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/search?query=plan
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq UNAUTHORIZED
+}
+
+docs {
+  **Endpoint:** GET /api/search
+
+  **This test verifies:** nobody searches documents without signing in.
+}

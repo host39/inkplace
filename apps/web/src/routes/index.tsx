@@ -14,6 +14,8 @@ import { Route, Routes } from "react-router-dom";
 
 const EditorPage = lazy(() => import("@web/routes/editor/page"));
 const GeneralPage = lazy(() => import("@web/routes/settings/general"));
+const DocumentEditorPage = lazy(() => import("@web/routes/settings/editor"));
+const CertificatesPage = lazy(() => import("@web/routes/settings/certificates"));
 const AccountPage = lazy(() => import("@web/routes/settings/account"));
 const EncryptionPage = lazy(() => import("@web/routes/settings/encryption"));
 const PeoplePage = lazy(() => import("@web/routes/settings/people"));
@@ -40,6 +42,8 @@ export function AppRouter() {
             <Route path={path.source} element={<FolderPage />} />
             <Route path={path.connected} element={<CallbackPage />} />
             <Route path={path.settings} element={<GeneralPage />} />
+            <Route path={path.documentEditor} element={<DocumentEditorPage />} />
+            <Route path={path.certificates} element={<CertificatesPage />} />
             <Route path={path.account} element={<AccountPage />} />
             <Route path={path.encryption} element={<EncryptionPage />} />
             <Route path={path.people} element={<PeoplePage />} />

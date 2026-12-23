@@ -75,7 +75,7 @@ const WrongAccount: FC<{ onSignOut: () => void }> = ({ onSignOut }) => (
   </AuthCard>
 );
 
-/** Pages need to know whether My files are encrypted before they ask for them. */
+/** Pages need to know whether Inkspace Storage are encrypted before they ask for them. */
 const EncryptionGate: FC<{ user: UserResponse; children: ReactNode }> = ({ user, children }) => {
   const { data, error, reload } = useRemote("encryption", async () => {
     await connectVault(user.id, user.username);

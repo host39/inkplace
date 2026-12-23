@@ -1,13 +1,20 @@
-import type { AccessNotice as Notices, OpenEditDto } from "@inkspace/contracts";
+import type { AccessNotice as Notices, OpenEditDto, SourceDto } from "@inkspace/contracts";
 import Button from "@web/components/Button/Button";
 import { Notice } from "@web/components/Notice/Notice";
 import { useLibrary } from "@web/library/context";
+import { sourceName } from "@web/library/files";
 import type { FC } from "react";
 
-function explain(notice: Notices, lockedBy: string | undefined): string {
+function explain(
+  notice: Notices,
+  source: SourceDto | undefined,
+  lockedBy: string | undefined
+): string {
   switch (notice) {
     case "no_permission":
-      return "You may read this file but not change it.";
+      return source?.account
+        ? `Your ${source.name} account can read this file but not change it, so edits stay off.`
+        : `${sourceName(source)} lets you read this file but not change it, so edits stay off.`;
     case "locked":
       return lockedBy ? `${lockedBy} is editing this file.` : "Someone else is editing this file.";
     case "format":
@@ -24,7 +31,7 @@ type AccessNoticeProps = {
 
 /** Why a document is read only, or what to watch out for. */
 export const AccessNotice: FC<AccessNoticeProps> = ({ opened, onReopen }) => {
-  const { openDialog } = useLibrary();
+  const { openDialog, findSource } = useLibrary();
   const { notice, access, lockedBy, edit } = opened;
   const isReadOnly = access === "view";
   if (!notice && !isReadOnly) {
@@ -45,7 +52,13 @@ export const AccessNotice: FC<AccessNoticeProps> = ({ opened, onReopen }) => {
             )}
             <Button
               variant="secondary"
-              onClick={() => openDialog({ type: "copy", place: edit.place })}
+              onClick={() =>
+                openDialog({
+                  type: "copy",
+                  place: edit.place,
+                  isElsewhere: notice === "no_permission",
+                })
+              }
             >
               Save a Copy
             </Button>
@@ -54,7 +67,7 @@ export const AccessNotice: FC<AccessNoticeProps> = ({ opened, onReopen }) => {
       }
     >
       {isReadOnly && <strong className="font-semibold">View Only. </strong>}
-      {notice && explain(notice, lockedBy)}
+      {notice && explain(notice, findSource(edit.place.sourceId), lockedBy)}
     </Notice>
   );
 };

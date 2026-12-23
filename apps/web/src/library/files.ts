@@ -22,7 +22,7 @@ export const KIND_NAMES: Record<DocumentKindDto, KindNames> = {
 };
 
 /** The files the API takes (`DocumentKind` in `packages/core`). */
-const EXTENSIONS: Record<DocumentKindDto, string[]> = {
+export const EXTENSIONS: Record<DocumentKindDto, string[]> = {
   document: ["doc", "docm", "docx", "dot", "dotm", "dotx", "fodt", "odt", "ott", "rtf"],
   spreadsheet: [
     ...["csv", "fods", "ods", "ots"],
@@ -51,6 +51,25 @@ export function splitName(name: string): { stem: string; extension: string } {
     : { stem: name, extension: "" };
 }
 
+/** What people call the formats they meet most. */
+const FORMATS: Record<string, string> = {
+  docx: "Word Document",
+  xlsx: "Excel Workbook",
+  pptx: "PowerPoint Presentation",
+  odt: "OpenDocument Text",
+  ods: "OpenDocument Spreadsheet",
+  odp: "OpenDocument Presentation",
+  csv: "Comma-Separated Values",
+  rtf: "Rich Text",
+};
+
+/** `Excel Workbook (.xlsx)` */
+export function describeFormat(name: string): string {
+  const extension = splitName(name).extension.toLowerCase();
+  const kind = kindOf(name);
+  return `${FORMATS[extension] ?? (kind && KIND_NAMES[kind].one) ?? "File"} (.${extension})`;
+}
+
 export function fileName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
@@ -75,9 +94,48 @@ export function freePath(path: string, isTaken: (path: string) => boolean): stri
   return free;
 }
 
-/** `Nextcloud › Projects › Homelab` */
-export function describePlace(sourceName: string, path: string): string {
-  return [sourceName, ...path.split("/").filter(Boolean)].join(" › ");
+/** What the folders of the server are together. */
+export const SERVER_PATHS = "Server Paths";
+
+/** `Nextcloud › Projects › Homelab`. Folders of the server start with `Server Paths`. */
+export function describePlace(source: SourceDto | undefined, path: string): string {
+  const start = source?.kind === "folder" ? [SERVER_PATHS, source.name] : [sourceName(source)];
+  return [...start, ...path.split("/").filter(Boolean)].join(" › ");
+}
+
+export function sourceName(source: SourceDto | undefined): string {
+  return source?.name ?? "Disconnected Source";
+}
+
+/** Folders of the server last. Two accounts on one server share a name, so their owner tells them
+ * apart. */
+export function arrangeSources(sources: SourceDto[]): SourceDto[] {
+  const isFolder = ({ kind }: SourceDto) => kind === "folder";
+  const arranged = [...sources.filter((source) => !isFolder(source)), ...sources.filter(isFolder)];
+  return arranged.map((source) => {
+    const isShared = sources.some(({ id, name }) => id !== source.id && name === source.name);
+    return isShared && source.account
+      ? { ...source, name: `${source.name} (${source.account})` }
+      : source;
+  });
+}
+
+export type SourceGroup = { id: string; name: string; sources: SourceDto[] };
+
+/** The sources as lists show them: folders of the server stand together. */
+export function groupSources(sources: SourceDto[]): SourceGroup[] {
+  const folders = sources.filter(({ kind }) => kind === "folder");
+  const alone = sources
+    .filter((source) => folders.length === 1 || source.kind !== "folder")
+    .map((source) => ({ id: source.id, name: source.name, sources: [source] }));
+  return folders.length > 1
+    ? [...alone, { id: "server-paths", name: SERVER_PATHS, sources: folders }]
+    : alone;
+}
+
+/** `cloud.example.org`. An address without encryption keeps its `http://`. */
+export function withoutScheme(address: string): string {
+  return address.replace(/^https:\/\//, "");
 }
 
 /** Why a name cannot be used for a file, or `undefined` when it can. */
@@ -92,14 +150,26 @@ export function sameEntry(left: PlaceDto, right: PlaceDto): boolean {
   return left.sourceId === right.sourceId && left.path === right.path;
 }
 
+/** Tells files apart in lists. */
+export function entryKey({ sourceId, path }: PlaceDto): string {
+  return `${sourceId}/${path}`;
+}
+
 /** Whether a text is an address rather than something to search for. */
 export function isLink(text: string): boolean {
   return /^https?:\/\/\S+$/i.test(text.trim()) && URL.canParse(text.trim());
 }
 
-export type SortOrder = "modified" | "name";
+export type SortOrder = "opened" | "modified" | "name";
 
-/** Folders first, then by the order. */
+/** What an order says about a file, for the column with dates. */
+export function dateOf(entry: EntryDto, order: SortOrder): string | undefined {
+  return order === "modified" ? entry.modifiedAt : entry.openedAt;
+}
+
+const time = (iso: string | undefined) => (iso ? Date.parse(iso) : 0);
+
+/** Folders first, then by the order. Files that nobody opened come after the others, newest first. */
 export function sortEntries(entries: readonly EntryDto[], order: SortOrder): EntryDto[] {
   const byName = (left: EntryDto, right: EntryDto) =>
     left.name.localeCompare(right.name, undefined, { numeric: true, sensitivity: "base" });
@@ -111,7 +181,8 @@ export function sortEntries(entries: readonly EntryDto[], order: SortOrder): Ent
       return byName(left, right);
     }
     return (
-      Date.parse(right.modifiedAt ?? "1970-01-01") - Date.parse(left.modifiedAt ?? "1970-01-01") ||
+      time(dateOf(right, order)) - time(dateOf(left, order)) ||
+      time(right.modifiedAt) - time(left.modifiedAt) ||
       byName(left, right)
     );
   });

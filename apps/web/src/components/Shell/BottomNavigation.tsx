@@ -15,7 +15,7 @@ export const BottomNavigation: FC = () => (
         to={to}
         end={to === path.home}
         className={({ isActive }) =>
-          `flex h-[58px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+          `flex h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium ${
             isActive ? "text-accent-ink" : "text-muted"
           }`
         }

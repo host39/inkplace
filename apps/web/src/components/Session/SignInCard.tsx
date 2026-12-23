@@ -20,7 +20,7 @@ export const SignInCard: FC<SignInCardProps> = ({ onSignUp }) => {
   const { isRunning, error, run } = useAction();
 
   return (
-    <AuthCard title="Sign In">
+    <AuthCard title="Sign In to Your Server">
       <PageTitle page="Sign In" />
       <form
         className="flex flex-col gap-4"
@@ -33,6 +33,7 @@ export const SignInCard: FC<SignInCardProps> = ({ onSignUp }) => {
           });
         }}
       >
+        <Field label="Server Address" value={window.location.origin} readOnly tabIndex={-1} />
         <Field
           label="Username"
           autoComplete="username"
@@ -51,7 +52,7 @@ export const SignInCard: FC<SignInCardProps> = ({ onSignUp }) => {
           onChange={(event) => setPassword(event.target.value)}
         />
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" disabled={isRunning}>
+        <Button type="submit" className="sm:h-10" disabled={isRunning}>
           {isRunning ? "Signing In" : "Sign In"}
         </Button>
       </form>

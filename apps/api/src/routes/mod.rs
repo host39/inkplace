@@ -32,7 +32,7 @@ use crate::config::AppState;
         (name = "documents", description = "Sources and the documents in them"),
         (name = "connections", description = "Accounts on Nextcloud and OxiCloud servers"),
         (name = "edits", description = "Documents that are open in the editor"),
-        (name = "encryption", description = "My files of accounts that are encrypted end to end"),
+        (name = "encryption", description = "Inkspace Storage of accounts that are encrypted end to end"),
         (name = "assistant", description = "Questions and filters in plain language"),
         (name = "server", description = "What the operator set up"),
         (name = "health", description = "Liveness and readiness checks")
