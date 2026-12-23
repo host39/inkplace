@@ -24,9 +24,17 @@ const CONNECT_PAGE: &str = if cfg!(target_os = "android") {
     "tauri://localhost/"
 };
 
-/// The name in the page of a server, which tells Inkspace from anything else at an address.
-const READ_NAME: &str = "document.querySelector('meta[name=\"application-name\"]')?.content ?? ''";
 const NAME: &str = "\"Inkspace\"";
+const STILL_CONNECTING: &str = "null";
+
+/// Reads the name in the page of a server, which tells Inkspace from anything else at an address.
+/// Android can report a page as loaded while the window still shows the connect page.
+fn read_name() -> String {
+    format!(
+        "location.href.startsWith('{CONNECT_PAGE}') ? null \
+         : document.querySelector('meta[name=\"application-name\"]')?.content ?? ''"
+    )
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum ShellError {
@@ -302,7 +310,10 @@ fn finished<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>, url: &Url
     }
     let app = app.clone();
     let url = url.clone();
-    let _ = window.eval_with_callback(READ_NAME, move |name| {
+    let _ = window.eval_with_callback(read_name(), move |name| {
+        if name == STILL_CONNECTING {
+            return;
+        }
         if name == NAME {
             // A page that cannot call the app still works, without saving files.
             let _ = welcome(&app, &url);
