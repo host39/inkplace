@@ -4,7 +4,7 @@
 import type { EntryDto } from "@inkspace/contracts";
 import { hasCode, refusal } from "@web/api/client";
 import { deleteDocument, fetchContent, fetchDocuments } from "@web/api/routes/documents";
-import { deleteVault, fetchVault, restoreFile } from "@web/api/routes/encryption";
+import { restoreFile } from "@web/api/routes/encryption";
 import {
   deleteFile,
   listFiles,
@@ -13,14 +13,12 @@ import {
   sameContent,
   saveFile,
 } from "@web/encryption/files";
-import { attempt } from "@web/encryption/module";
 import {
-  checkEverywhere,
+  endVault,
   getVault,
   isSettled,
   noteArrived,
   noteSettled,
-  requireKey,
   setWaiting,
 } from "@web/encryption/vault";
 import { freePath, MY_FILES } from "@web/library/files";
@@ -111,7 +109,7 @@ export function turnOffEncryption(onProgress?: OnProgress): Promise<void> {
         );
       }
       if (files.length === 0) {
-        await removeVault();
+        await endVault();
         return;
       }
       for (const [index, file] of files.entries()) {
@@ -147,10 +145,4 @@ async function decrypt(file: OwnFile): Promise<void> {
     }
     taken.add(path);
   }
-}
-
-async function removeVault(): Promise<void> {
-  const header = JSON.stringify(await fetchVault());
-  await deleteVault(JSON.parse(attempt(() => requireKey().disable(header))));
-  await checkEverywhere();
 }

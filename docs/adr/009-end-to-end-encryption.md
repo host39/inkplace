@@ -90,3 +90,4 @@ Reviewed on 2026-12-22 against a server that lies. `apps/web/tests/encryption` p
 | Medium | A plain file made up by the server became one of the person's files without a word |
 | Low | With a made-up plain file, the server could test whether there is an encrypted file with that name and content |
 | Low | After encryption was turned off, the server could bring the earlier vault back |
+| Low | The server could confirm a change or the end of the vault and keep the earlier one |
