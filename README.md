@@ -1,4 +1,15 @@
+<!-- markdownlint-disable MD033 MD041 -->
+
+<div align="center">
+
+<img src="docs/brand/logo/svg/inkspace-icon.svg" width="88" height="88" alt="" />
+
 # Inkspace
+
+<a href="https://github.com/host39/inkspace/actions/workflows/code-quality.yml"><img src="https://github.com/host39/inkspace/actions/workflows/code-quality.yml/badge.svg" alt="CI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2443A6" alt="License: PolyForm Noncommercial"></a>
+
+</div>
 
 One place to find, open and edit your documents, spreadsheets and presentations, on your own server. Files stay where they are: on the server, in Nextcloud or in OxiCloud. Inkspace lists them together, opens them in an editor in the browser, and saves back to the same file.
 

@@ -1,0 +1,26 @@
+/* Inkspace colour tokens as light-dark() pairs. */
+:root {
+  color-scheme: light dark;
+  --inkspace-canvas: light-dark(#f5f7fc, #0f1320);
+  --inkspace-surface: light-dark(#ffffff, #171c2b);
+  --inkspace-line: light-dark(#dce2f0, #2a3247);
+  --inkspace-fg: light-dark(#16224a, #edf0f8); /* 14.4 / 16.2 */
+  --inkspace-muted: light-dark(#56607a, #a7b0c6); /* 5.8 / 8.5 */
+  --inkspace-accent: light-dark(#ff8a65, #ff9b7a);
+  --inkspace-accent-strong: light-dark(#2443a6, #7c97f0);
+  --inkspace-on-accent: light-dark(#ffffff, #0f1320); /* 8.6 / 6.6 */
+  --inkspace-accent-text: light-dark(#2443a6, #9db2f5); /* 8.1 / 8.9 */
+  --inkspace-doc: light-dark(#1a56db, #5b8def);
+  --inkspace-sheet: light-dark(#137333, #4cb874);
+  --inkspace-slide: light-dark(#c2410c, #f07a45);
+  --inkspace-font-heading: "IBM Plex Sans", system-ui, sans-serif;
+  --inkspace-font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --inkspace-font-document: "Source Serif 4", Georgia, serif;
+
+  /* Logo only */
+  --inkspace-logo-tile: #2443a6;
+  --inkspace-logo-tile-on-dark: #2e52c4;
+  --inkspace-logo-sheet-front: #ffffff;
+  --inkspace-logo-sheet-left: #ff8a65;
+  --inkspace-logo-sheet-right: #9fb1ea;
+}
