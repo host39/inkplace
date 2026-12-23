@@ -59,7 +59,16 @@ export async function evaluate(expression, frame = "") {
           })
         );
       socket.onmessage = ({ data }) => {
-        const { result, exceptionDetails } = JSON.parse(data).result;
+        const { id, error, result: answer } = JSON.parse(data);
+        if (id !== 1) {
+          return;
+        }
+        // A page that goes away while it is asked answers with an error.
+        if (error) {
+          reject(new Error(error.message));
+          return;
+        }
+        const { result, exceptionDetails } = answer;
         if (exceptionDetails) {
           reject(new Error(exceptionDetails.exception?.description ?? exceptionDetails.text));
         } else {
