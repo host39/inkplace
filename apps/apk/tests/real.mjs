@@ -35,5 +35,5 @@ try {
   console.log("SAVED:", spawnSync("sh", ["-c", `unzip -p "${team}/Garden Plan.docx" word/document.xml | grep -o "Basil" | head -1`], { encoding: "utf8" }).stdout);
   start(); await see("Garden Plan");
 } catch (e) { console.log(e); writeFileSync(`${out}/99-failure.png`, screenshot()); writeFileSync(`${out}/text.txt`, String(await evaluate("location.href + '\\n' + document.body.innerText").catch((x) => x))); process.exitCode = 1; }
-writeFileSync(`${out}/logcat.txt`, adb("logcat", "-d", "-t", "3000"));
+writeFileSync(`${out}/logcat.txt`, log());
 process.exit();

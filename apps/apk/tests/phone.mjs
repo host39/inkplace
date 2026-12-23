@@ -22,7 +22,20 @@ export const start = () => {
 export const screenshot = () =>
   execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64 * 1024 * 1024 });
 
-export const log = () => adb("logcat", "-d", "-t", "400");
+/** What the app, its WebView and a crash wrote. */
+export const log = () =>
+  adb(
+    ...[
+      "logcat",
+      "-d",
+      "-b",
+      "main,system,crash",
+      "-s",
+      "ActivityManager:I",
+      "ActivityTaskManager:I",
+    ],
+    ...["AndroidRuntime", "DEBUG", "RustStdoutStderr", "Tauri", "chromium"]
+  );
 
 /** Runs an expression in the page that the app shows, or in one of its frames. */
 export async function evaluate(expression, frame = "") {
