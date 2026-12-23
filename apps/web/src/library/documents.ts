@@ -25,7 +25,7 @@ import {
 } from "@web/encryption/files";
 import { getVault } from "@web/encryption/vault";
 import { MY_FILES, sortEntries } from "@web/library/files";
-import { isBetween } from "@web/library/smartFilter";
+import { matches } from "@web/library/smartFilter";
 
 export { MAX_DOCUMENTS } from "@web/api/routes/documents";
 
@@ -93,13 +93,11 @@ export async function searchDocuments(
   if (!mine) {
     return { hits, sources: statuses, isComplete };
   }
-  const words = filter.query.toLowerCase();
   const own: SearchHitDto[] = mine.documents
     .filter(
       (entry) =>
-        entry.name.toLowerCase().includes(words) &&
         (!filter.kind || entry.kind === filter.kind) &&
-        isBetween(entry.modifiedAt, filter)
+        matches(entry, { ...filter, words: filter.query })
     )
     .map((entry) => ({ entry }));
   return {
