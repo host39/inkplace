@@ -56,6 +56,10 @@ mkdir packages/vault
 touch packages/vault/lib.rs
 commit
 expect push "$(git rev-parse HEAD^)" 'true true false false'
+mkdir packages/native
+touch packages/native/Cargo.toml
+commit
+expect push "$(git rev-parse HEAD^)" 'false true false false'
 touch unknown
 commit
 expect push "$(git rev-parse HEAD^)" "$full"

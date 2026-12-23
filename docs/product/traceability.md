@@ -4,7 +4,7 @@ Maps each requirement in [requirements.md](requirements.md) to the issue that de
 
 ## Existing Implementation
 
-The API and the web app cover finding, opening, editing and saving documents in Inkspace Storage, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)). People can encrypt Inkspace Storage end to end and still edit them ([ADR-009](../adr/009-end-to-end-encryption.md), #25 and #26).
+The API and the web app cover finding, opening, editing and saving documents in Inkspace Storage, folders of the server, Nextcloud and OxiCloud ([ADR-008](../adr/008-document-hub-and-saving.md)). People can encrypt Inkspace Storage end to end and still edit them ([ADR-009](../adr/009-end-to-end-encryption.md), #25 and #26). Apps for Linux (#8) and Android (#6) show the web app of a server and let people trust its certificate ([ADR-012](../adr/012-linux-and-android-apps.md)).
 
 ## Decisions That Narrow the Requirements
 

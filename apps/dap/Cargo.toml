@@ -1,0 +1,27 @@
+[package]
+name = "inkspace-dap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Inkspace for Linux"
+workspace = "../../packages/native"
+
+[[bin]]
+name = "inkspace"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[dependencies]
+inkspace-native = { workspace = true }
+serde_json = { workspace = true }
+tauri = { workspace = true }
+# Tauri reads the permissions of a plugin only from the dependencies of the app itself.
+tauri-plugin-opener = { workspace = true }
+tauri-plugin-single-instance = { workspace = true }
+
+[lints]
+workspace = true

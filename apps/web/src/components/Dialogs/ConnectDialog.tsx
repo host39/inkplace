@@ -8,6 +8,7 @@ import { SourceBadge } from "@web/components/Icon/SourceBadge";
 import { Modal } from "@web/components/Modal/Modal";
 import { Notice } from "@web/components/Notice/Notice";
 import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
+import { isApp } from "@web/device/app";
 import { type Action, useAction } from "@web/hooks/useAction";
 import { useRemote } from "@web/hooks/useRemote";
 import { useLibrary } from "@web/library/context";
@@ -47,6 +48,10 @@ type SignInProps = {
   onStarted: (signIn: StartedSignInDto) => void;
 };
 
+/** OAuth2 leads through pages of the other server, which the window of an app does not show. */
+const methodsOf = ({ signInMethods }: CloudServerDto) =>
+  isApp ? signInMethods.filter((method) => method !== "oauth") : signInMethods;
+
 const SignInButtons: FC<SignInProps> = ({ server, action, onStarted }) => {
   const start = (method: SignInMethodDto) =>
     action.run(async () => {
@@ -60,7 +65,7 @@ const SignInButtons: FC<SignInProps> = ({ server, action, onStarted }) => {
     });
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {server.signInMethods.map((method) => (
+      {methodsOf(server).map((method) => (
         <Button
           key={method}
           variant="secondary"
@@ -152,7 +157,7 @@ export const ConnectDialog: FC = () => {
         {hasForm && (
           <>
             <Field label="Server Address" value={server.url} readOnly />
-            {server.signInMethods.length > 0 && (
+            {methodsOf(server).length > 0 && (
               <SignInButtons server={server} action={action} onStarted={setStarted} />
             )}
             <div className="grid gap-4 sm:grid-cols-2">

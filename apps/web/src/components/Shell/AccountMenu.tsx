@@ -1,6 +1,7 @@
 import { LineIcon } from "@web/components/Icon/LineIcon";
 import { Menu } from "@web/components/Menu/Menu";
 import { MenuItem } from "@web/components/Menu/MenuItem";
+import { changeServer, isApp } from "@web/device/app";
 import { useLibrary } from "@web/library/context";
 import path from "@web/routes/path";
 import { useSession } from "@web/session/context";
@@ -63,6 +64,11 @@ export const AccountMenu: FC<AccountMenuProps> = ({ isCompact = false }) => {
       <MenuItem icon="help" shortcut="Shift ?" onSelect={() => openDialog({ type: "shortcuts" })}>
         Help
       </MenuItem>
+      {isApp && (
+        <MenuItem icon="server" onSelect={changeServer}>
+          Change Server
+        </MenuItem>
+      )}
       <MenuItem icon="signOut" onSelect={signOut}>
         Sign Out
       </MenuItem>

@@ -1,0 +1,12 @@
+{
+  "identifier": "connect",
+  "description": "The connect page of the app. The web app of the connected server gets its own, smaller set when it opens (src/shell.rs).",
+  "windows": ["main"],
+  "permissions": [
+    "allow-connect-page",
+    "allow-connect",
+    "allow-trust",
+    "allow-decline",
+    "allow-forget"
+  ]
+}

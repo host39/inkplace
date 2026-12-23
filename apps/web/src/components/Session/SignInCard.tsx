@@ -4,6 +4,7 @@ import { Field } from "@web/components/Form/Field";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { Notice } from "@web/components/Notice/Notice";
 import { AuthCard } from "@web/components/Session/AuthCard";
+import { ChangeServer } from "@web/components/Session/ChangeServer";
 import { offerPassword } from "@web/encryption/vault";
 import { useAction } from "@web/hooks/useAction";
 import { storeToken } from "@web/session/token";
@@ -61,6 +62,7 @@ export const SignInCard: FC<SignInCardProps> = ({ onSignUp }) => {
           Create Account
         </Button>
       )}
+      <ChangeServer />
     </AuthCard>
   );
 };

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Inkspace" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- What shows behind the bars and before the first page. -->
+        <item name="android:windowBackground">@color/surface</item>
+    </style>
+</resources>

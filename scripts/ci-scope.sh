@@ -18,6 +18,8 @@ classify() (
   while IFS= read -r -d '' path; do
     case "$path" in
       *.md) markdown=true ;;
+      # The workflow of the apps builds them. Here only their TypeScript is checked.
+      apps/apk/*|apps/dap/*|packages/native/*) web=true ;;
       apps/api/Dockerfile|.dockerignore|apps/api/src/bin/*|packages/database/migrations/*|packages/database/build.rs|\
       Cargo.lock|Cargo.toml|rust-toolchain.toml|.cargo/*|apps/api/Cargo.toml|packages/*/Cargo.toml)
         rust=true image=true

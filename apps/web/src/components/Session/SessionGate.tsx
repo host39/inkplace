@@ -5,9 +5,11 @@ import Button from "@web/components/Button/Button";
 import { ErrorView } from "@web/components/Error/ErrorView";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { AuthCard } from "@web/components/Session/AuthCard";
+import { ChangeServer } from "@web/components/Session/ChangeServer";
 import { RegisterCard } from "@web/components/Session/RegisterCard";
 import { SignInCard } from "@web/components/Session/SignInCard";
 import { AppLoading } from "@web/components/Suspense/AppLoading";
+import { isApp } from "@web/device/app";
 import { connectVault, disconnectVault, forgetPassword } from "@web/encryption/vault";
 import { useRemote } from "@web/hooks/useRemote";
 import { log } from "@web/logging";
@@ -25,7 +27,7 @@ import {
 
 const Unreachable: FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry }) => (
   <main className="flex min-h-dvh">
-    <ErrorView title="Inkspace Is Unreachable" onRetry={onRetry}>
+    <ErrorView title="Inkspace Is Unreachable" onRetry={onRetry} action={isApp && <ChangeServer />}>
       {describeError(error)}
     </ErrorView>
   </main>

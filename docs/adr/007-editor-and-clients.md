@@ -29,7 +29,7 @@ WOPI is the protocol office editors use to load, lock and save files of another 
 
 ### Clients
 
-**The desktop and phone clients are Tauri shells around the web app** (#6, #7, #8), like in the other projects of this template. The editors come with a web interface that also works in a web view, so a native client would only repeat what the web app does. The ONLYOFFICE and Collabora mobile apps were not adapted: each is tied to its own editor and server, and neither knows the sources of Inkspace.
+**The desktop and phone clients are Tauri shells around the web app** (#6, #7, #8), like in the other projects of this template. The editors come with a web interface that also works in a web view, so a native client would only repeat what the web app does. The ONLYOFFICE and Collabora mobile apps were not adapted: each is tied to its own editor and server, and neither knows the sources of Inkspace. [ADR-012](./012-linux-and-android-apps.md) has the details.
 
 ## Consequences
 

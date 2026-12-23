@@ -1,4 +1,4 @@
-.PHONY: help install update update-latest setup dev dev-api dev-web run-api migrate seed migrations contracts tools wasm test audit check build clean
+.PHONY: help install update update-latest setup dev dev-api dev-web run-api migrate seed migrations contracts tools wasm test audit check build clean desktop apk native-check
 
 .DEFAULT_GOAL := help
 
@@ -27,6 +27,9 @@ help:
 	@echo "  audit          Dependency advisories, licenses, and sources (needs cargo-deny and the network)"
 	@echo "  check          Format, lint, type-check, test, and check dependency boundaries"
 	@echo "  build          Release API binaries + production web bundle"
+	@echo "  desktop        Package the Linux app (needs WebKitGTK)"
+	@echo "  apk            Package the Android app (needs the Android SDK and NDK)"
+	@echo "  native-check   Format, lint, and test both apps (needs WebKitGTK)"
 	@echo "  clean          Wipe build output, dependencies, and the database volume"
 
 install:
@@ -103,6 +106,7 @@ check:
 audit:
 	@command -v cargo-deny >/dev/null || (echo "Install cargo-deny first: cargo install --locked cargo-deny" && false)
 	cargo deny --all-features check
+	cargo deny --manifest-path packages/native/Cargo.toml --all-features check
 	pnpm audit --prod
 
 build:
@@ -110,8 +114,22 @@ build:
 	$(MAKE) --no-print-directory wasm
 	pnpm --filter @inkspace/web build
 
+# The apps are a Cargo workspace of their own (`packages/native/README.md`).
+desktop:
+	pnpm --filter @inkspace/dap tauri build
+
+apk:
+	pnpm --filter @inkspace/apk tauri android build --apk --target aarch64
+
+native-check:
+	pnpm --filter @inkspace/native build
+	cargo fmt --manifest-path packages/native/Cargo.toml --all --check
+	cargo clippy --manifest-path packages/native/Cargo.toml --workspace --all-targets -- -D warnings
+	cargo test --manifest-path packages/native/Cargo.toml --workspace
+
 clean:
 	docker compose down -v
 	cargo clean
+	cargo clean --manifest-path packages/native/Cargo.toml
 	find . -name node_modules -type d -prune -exec rm -rf {} +
 	find . \( -name dist -o -name out -o -name .run \) -type d -prune -exec rm -rf {} +

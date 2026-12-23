@@ -4,6 +4,7 @@ import { Switch } from "@web/components/Form/Switch";
 import { LineIcon } from "@web/components/Icon/LineIcon";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { settingsItems } from "@web/components/Shell/navigation";
+import { isApp } from "@web/device/app";
 import {
   ACCENTS,
   changePreferences,
@@ -125,14 +126,16 @@ const GeneralPage: FC = () => {
             onChange={(next) => changePreferences({ view: next })}
           />
         </SettingRow>
-        <SettingRow label="Open Files In" hint="Where the editor opens.">
-          <Segmented
-            label="Open Files In"
-            value={openIn}
-            options={[choice("new-tab", "New Tab"), choice("same-tab", "Same Tab")]}
-            onChange={(next) => changePreferences({ openIn: next })}
-          />
-        </SettingRow>
+        {!isApp && (
+          <SettingRow label="Open Files In" hint="Where the editor opens.">
+            <Segmented
+              label="Open Files In"
+              value={openIn}
+              options={[choice("new-tab", "New Tab"), choice("same-tab", "Same Tab")]}
+              onChange={(next) => changePreferences({ openIn: next })}
+            />
+          </SettingRow>
+        )}
         <SettingRow
           label="Show Unreachable Sources on Home"
           hint="Keep their files listed, grayed out, until they reconnect."

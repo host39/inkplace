@@ -21,3 +21,4 @@ To add a new ADR:
 - [009 - End-to-End Encryption](./009-end-to-end-encryption.md)
 - [010 - Browser Editor](./010-browser-editor.md)
 - [011 - Search in Documents and the Assistant](./011-search-and-assistant.md)
+- [012 - Linux and Android Apps](./012-linux-and-android-apps.md)

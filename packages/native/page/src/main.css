@@ -1,0 +1,4 @@
+@import "../../../../apps/web/src/assets/styles/main.css";
+
+/* The page uses components of the web app. */
+@source "../../../../apps/web/src/components";
