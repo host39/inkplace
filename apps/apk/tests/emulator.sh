@@ -17,8 +17,12 @@ echo no | avdmanager create avd --force --name inkspace --package "$image" --dev
 emulator -avd inkspace -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect \
   >"$RUNNER_TEMP/emulator.log" 2>&1 &
 trap 'kill %1 2>/dev/null || true' EXIT
+# Android says that it booted some seconds before it has a network.
 # shellcheck disable=SC2016
-if ! timeout 240 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done'; then
+if ! timeout 240 adb wait-for-device shell '
+  until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done
+  until dumpsys connectivity | grep -q "Active default network: [0-9]"; do sleep 1; done
+'; then
   cat "$RUNNER_TEMP/emulator.log"
   exit 1
 fi
