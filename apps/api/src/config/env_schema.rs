@@ -14,6 +14,9 @@ use crate::config::sources::base_url;
 
 const INVALID: &str = "api.config.env.invalid";
 
+/// The setup token of `.env.sample`, which everyone can read.
+const SAMPLE_SETUP_TOKEN: &str = "change-me-before-you-start";
+
 #[derive(Clone, Debug)]
 pub struct AppConfig {
     pub environment: Environment,
@@ -110,6 +113,12 @@ impl AppConfig {
         // One bad entry refuses the whole list, so a typo never narrows or widens it unnoticed.
         if cors_allowed_origins.len() != cors_entries.len() {
             parser.reject("CORS_ALLOWED_ORIGINS");
+        }
+        // With a public token, a stranger could become the first administrator.
+        if !environment.is_local()
+            && parser.optional("AUTH_SETUP_TOKEN").as_deref() == Some(SAMPLE_SETUP_TOKEN)
+        {
+            parser.reject("AUTH_SETUP_TOKEN");
         }
         parser.finish(INVALID)?;
         let cipher = cipher.map_err(|_| EnvError {
@@ -221,6 +230,23 @@ mod tests {
             .chain(extra)
             .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
             .collect()
+    }
+
+    #[test]
+    fn refuses_the_sample_setup_token_outside_local() {
+        let parse = |environment| {
+            AppConfig::parse(&env(&[
+                ("ENVIRONMENT", environment),
+                ("AUTH_SETUP_TOKEN", SAMPLE_SETUP_TOKEN),
+            ]))
+        };
+        assert!(parse("local").is_ok());
+        assert_eq!(
+            parse("production").expect_err("refused").fields,
+            ["AUTH_SETUP_TOKEN"]
+        );
+        let sample = include_str!("../../.env.sample");
+        assert!(sample.contains(&format!("AUTH_SETUP_TOKEN={SAMPLE_SETUP_TOKEN}\n")));
     }
 
     #[test]
