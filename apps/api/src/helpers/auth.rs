@@ -42,7 +42,7 @@ impl Accounts for Directory {
                 name: user.display_name.to_string(),
                 is_admin: user.role == Role::Administrator,
             },
-            is_active: !user.is_disabled() && user.pending_since.is_none(),
+            is_active: user.is_active(),
         }))
     }
 }
