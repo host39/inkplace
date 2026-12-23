@@ -13,9 +13,13 @@ use crate::domains::search::TextReader;
 use crate::domains::search::text_cache::{TextCache, TextKey};
 use crate::domains::search::words::{self, Snippet};
 use crate::ports::accounts::Caller;
-use crate::shared::errors::DomainResult;
+use crate::shared::errors::{DomainError, DomainResult};
 
 const MAX_HITS: usize = 50;
+/// In bytes. Every word is looked for in every document.
+const MAX_QUERY: usize = 500;
+/// The rest of a long question hardly changes which parts fit it.
+const MAX_QUESTION_WORDS: usize = 30;
 /// How many documents are read for a search: the ones a person opened last, then the newest.
 const MAX_READ: usize = 200;
 /// Larger files are found by name only.
@@ -93,6 +97,9 @@ impl SearchService {
         caller: &Caller,
         query: &SearchQuery,
     ) -> DomainResult<SearchResults> {
+        if query.text.len() > MAX_QUERY {
+            return Err(DomainError::validation("Search for fewer words.").with_field("query"));
+        }
         let words = words::words(&query.text);
         let source = query.source.as_ref();
         let newest = DocumentFilter {
@@ -154,15 +161,8 @@ impl SearchService {
             .collect();
         let (texts, is_complete) = self.texts(caller, rest).await;
         let phrase = query.text.trim().to_lowercase();
-        hits.extend(texts.into_iter().filter_map(|(found, text)| {
-            let first = words.first()?;
-            let is_match = words.iter().all(|word| words::find(&text, word).is_some());
-            let place = words::find(&text, &phrase).or_else(|| words::find(&text, first));
-            is_match.then(|| Hit {
-                found,
-                snippet: place.map(|place| words::snippet(&text, place)),
-            })
-        }));
+        let by_content = off_thread(move || matching(&words, &phrase, texts)).await?;
+        hits.extend(by_content);
         hits.truncate(MAX_HITS);
         Ok(SearchResults {
             hits,
@@ -178,14 +178,15 @@ impl SearchService {
             ..DocumentFilter::default()
         };
         let listing = self.library.documents(caller, None, &filter).await?;
-        let words = words::telling_words(question);
+        let mut words = words::telling_words(question);
+        words.truncate(MAX_QUESTION_WORDS);
         let (texts, _) = if words.is_empty() {
             (Vec::new(), true)
         } else {
             self.texts(caller, listing.documents).await
         };
         Ok(Passages {
-            passages: best_passages(&words, &texts),
+            passages: off_thread(move || best_passages(&words, &texts)).await?,
             sources: listing.sources,
         })
     }
@@ -272,27 +273,61 @@ impl SearchService {
     }
 }
 
+/// Runs work on up to a few hundred megabytes of text without holding up other requests.
+async fn off_thread<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> DomainResult<T> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|error| DomainError::internal("search.match.stopped", error))
+}
+
+/// The documents whose text has every word, with the place of the phrase or else of the first word.
+fn matching(words: &[String], phrase: &str, texts: Vec<(Found, Arc<str>)>) -> Vec<Hit> {
+    let hits = texts.into_iter().filter_map(|(found, text)| {
+        let lowercase = text.to_lowercase();
+        if !words.iter().all(|word| lowercase.contains(word)) {
+            return None;
+        }
+        let place = Some(phrase)
+            .filter(|phrase| lowercase.contains(phrase))
+            .and_then(|phrase| words::find(&text, phrase))
+            .or_else(|| words::find(&text, words.first()?));
+        Some(Hit {
+            found,
+            snippet: place.map(|place| words::snippet(&text, place)),
+        })
+    });
+    hits.take(MAX_HITS).collect()
+}
+
 /// Rates every part of every text by the words it has. A word counts more the fewer documents have
 /// it.
 fn best_passages(words: &[String], texts: &[(Found, Arc<str>)]) -> Vec<Passage> {
-    let has = |text: &str, word: &String| words::find(text, word).is_some();
-    let weights: Vec<_> = words
-        .iter()
-        .map(|word| {
-            let is_in = |(found, text): &&(Found, Arc<str>)| {
-                has(text, word) || has(found.entry.path.as_str(), word)
-            };
-            let count = texts.iter().filter(is_in).count();
-            let ratio = f64::from(u32::try_from(texts.len()).unwrap_or(u32::MAX))
-                / f64::from(u32::try_from(count).unwrap_or(u32::MAX).max(1));
+    let mut counts = vec![0_u32; words.len()];
+    for (found, text) in texts {
+        let (text, path) = (
+            text.to_lowercase(),
+            found.entry.path.as_str().to_lowercase(),
+        );
+        for (word, count) in words.iter().zip(&mut counts) {
+            *count += u32::from(text.contains(word) || path.contains(word));
+        }
+    }
+    let total = f64::from(u32::try_from(texts.len()).unwrap_or(u32::MAX));
+    let weights: Vec<_> = counts
+        .into_iter()
+        .map(|count| {
+            let ratio = total / f64::from(count.max(1));
             (1.0 + ratio).ln()
         })
         .collect();
     let rate = |text: &str| -> f64 {
+        let text = text.to_lowercase();
         let found = words
             .iter()
             .zip(&weights)
-            .filter(|(word, _)| has(text, word));
+            .filter(|(word, _)| text.contains(*word));
         found.map(|(_, weight)| weight).sum()
     };
 

@@ -57,6 +57,9 @@ pub fn workbook(archive: &mut Archive, text: &mut Text) -> Result<(), TextError>
             continue;
         };
         for node in parse(&part)?.descendants() {
+            if text.is_full() {
+                break;
+            }
             match node.tag_name().name() {
                 "row" => text.end_line(),
                 "c" => cell(node, &shared, text),
@@ -73,17 +76,21 @@ fn cell(node: Node<'_, '_>, shared: &[String], text: &mut Text) {
         let value = node.children().find(|part| part.tag_name().name() == "v");
         value.and_then(|value| value.text()).unwrap_or_default()
     };
+    let inline;
     let content = match node.attribute("t") {
+        // Many cells may name one long string, so it is not copied.
         Some("s") => {
             let at = value().parse::<usize>().ok();
-            at.and_then(|at| shared.get(at)).cloned()
+            at.and_then(|at| shared.get(at)).map_or("", String::as_str)
         }
-        Some("inlineStr") => Some(string(node)),
-        _ => Some(value().to_owned()),
+        Some("inlineStr") => {
+            inline = string(node);
+            &inline
+        }
+        _ => value(),
     };
-    let content = content.unwrap_or_default();
     if !content.is_empty() {
-        text.push(&content);
+        text.push(content);
         text.push("\t");
     }
 }

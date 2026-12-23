@@ -15,7 +15,7 @@ The approved design ([#32](https://github.com/host39/inkspace/issues/32)) search
 **Inkspace reads documents while it searches, and keeps no index.** An index would be a second copy of everyone's documents, and it would have to follow permissions and changes on every server.
 
 - Names are searched in every source. Text is read from the documents a person opened last and the newest ones, up to 200, each up to 10 MB.
-- A search takes at most about eight seconds. What was read by then is searched.
+- A search takes at most about eight seconds. What was read by then is searched, on a thread of its own, so that other requests go on. A query has at most 500 bytes.
 - The text of up to 64 MB of documents stays in memory, by the revision of the file. A restart forgets it.
 - `packages/text` reads `.docx`, `.xlsx`, `.pptx`, their OpenDocument counterparts and `.csv`, with limits on what an archive may unpack to. Other formats are found by name.
 - The browser searches the names of [encrypted documents](./009-end-to-end-encryption.md). Their text is not searched.
