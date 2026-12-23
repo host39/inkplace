@@ -32,21 +32,30 @@ export const EntryMenu: FC<EntryMenuProps> = ({ entry, action, showsFolder = fal
       <MenuItem icon="info" onSelect={() => showDetails(entry)}>
         Details
       </MenuItem>
-      {showsFolder && (
-        <MenuItem icon="folder" onSelect={() => navigate(folderPath(folder))}>
-          Show in Folder
-        </MenuItem>
-      )}
-      <MenuItem icon="download" onSelect={() => action.run(() => downloadFile(entry))}>
-        Download
-      </MenuItem>
-      <MenuItem icon="copy" onSelect={() => openDialog({ type: "copy", place: entry })}>
-        Save a Copy
-      </MenuItem>
-      {canDeleteFrom(findSource(entry.sourceId)) && (
-        <MenuItem icon="trash" isDanger onSelect={() => openDialog({ type: "delete", entry })}>
-          Delete
-        </MenuItem>
+      {entry.isReachable && (
+        <>
+          {showsFolder && (
+            <MenuItem icon="folder" onSelect={() => navigate(folderPath(folder))}>
+              Show in Folder
+            </MenuItem>
+          )}
+          <MenuItem icon="download" onSelect={() => action.run(() => downloadFile(entry))}>
+            Download
+          </MenuItem>
+          <MenuItem
+            icon="copy"
+            onSelect={() =>
+              openDialog({ type: "copy", place: entry, isElsewhere: !entry.canWrite })
+            }
+          >
+            Save a Copy
+          </MenuItem>
+          {canDeleteFrom(findSource(entry.sourceId)) && (
+            <MenuItem icon="trash" isDanger onSelect={() => openDialog({ type: "delete", entry })}>
+              Delete
+            </MenuItem>
+          )}
+        </>
       )}
     </Menu>
   );

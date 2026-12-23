@@ -51,7 +51,7 @@ const AddDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
-/** Security keys and passkeys that unlock My files on this site. */
+/** Security keys and passkeys that unlock Inkspace Storage on this site. */
 export const SecurityKeys: FC<{ slots: VaultSlotResponse[] }> = ({ slots }) => {
   const [isAdding, setIsAdding] = useState(false);
   const [removed, setRemoved] = useState<VaultSlotResponse>();

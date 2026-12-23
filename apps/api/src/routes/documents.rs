@@ -215,10 +215,7 @@ async fn list_entries(
     let source = SourceId::parse(&source)?;
     let folder = DocumentPath::parse(&query.path)?;
     let entries = state.library.browse(&caller, &source, &folder).await?;
-    let items: Vec<_> = entries
-        .into_iter()
-        .map(|entry| convert::entry(&source, entry))
-        .collect();
+    let items: Vec<_> = entries.into_iter().map(convert::found).collect();
     Ok(Json(ListResponse {
         total: items.len() as u64,
         items,
@@ -294,7 +291,7 @@ async fn upload(
     Ok((StatusCode::CREATED, Json(DetailsResponse { data })))
 }
 
-/// Delete a document of My files
+/// Delete a document of Inkspace Storage
 ///
 /// Files in other sources are deleted where they live.
 #[utoipa::path(
@@ -304,7 +301,7 @@ async fn upload(
     params(("source" = String, Path), PathQuery),
     responses(
         (status = NO_CONTENT),
-        (status = FORBIDDEN, description = "Not in My files", body = ErrorResponse),
+        (status = FORBIDDEN, description = "Not in Inkspace Storage", body = ErrorResponse),
         (status = NOT_FOUND, description = "No such document", body = ErrorResponse)
     )
 )]

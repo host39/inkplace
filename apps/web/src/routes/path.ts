@@ -12,6 +12,8 @@ const path = {
   /** OAuth2 servers send people back here. The API builds the address from `APP_URL`. */
   connected: "/connections/callback",
   settings: "/settings",
+  documentEditor: "/settings/editor",
+  certificates: "/settings/certificates",
   account: "/settings/account",
   encryption: "/settings/encryption",
   people: "/settings/people",

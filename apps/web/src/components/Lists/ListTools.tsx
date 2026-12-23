@@ -6,7 +6,11 @@ import type { SortOrder } from "@web/library/files";
 import { changePreferences, usePreferences } from "@web/preferences";
 import type { FC } from "react";
 
-const ORDERS: Record<SortOrder, string> = { modified: "Modified", name: "Name" };
+const ORDERS: Record<SortOrder, string> = {
+  opened: "Last Opened",
+  modified: "Last Modified",
+  name: "Name",
+};
 
 type ListToolsProps = {
   order: SortOrder;
@@ -24,12 +28,12 @@ export const ListTools: FC<ListToolsProps> = ({ order, onOrder }) => {
           <>
             <LineIcon name="sort" className="size-4" />
             {ORDERS[order]}
-            <LineIcon name="chevronDown" className="size-3.5" />
+            <LineIcon name="chevronDown" className="size-3.5 max-md:hidden" />
           </>
         }
         triggerClassName="flex h-9 items-center gap-2 rounded-md px-2 text-[13px] font-medium hover:bg-hover sm:h-8"
       >
-        {(["modified", "name"] as const).map((option) => (
+        {(Object.keys(ORDERS) as SortOrder[]).map((option) => (
           <MenuItem
             key={option}
             icon={option === order ? "check" : undefined}
@@ -39,15 +43,17 @@ export const ListTools: FC<ListToolsProps> = ({ order, onOrder }) => {
           </MenuItem>
         ))}
       </Menu>
-      <Segmented
-        label="View"
-        value={view}
-        options={[
-          { value: "list", label: "List", content: <LineIcon name="list" className="size-4" /> },
-          { value: "grid", label: "Grid", content: <LineIcon name="grid" className="size-4" /> },
-        ]}
-        onChange={(next) => changePreferences({ view: next })}
-      />
+      <div className="max-md:hidden">
+        <Segmented
+          label="View"
+          value={view}
+          options={[
+            { value: "list", label: "List", content: <LineIcon name="list" className="size-4" /> },
+            { value: "grid", label: "Grid", content: <LineIcon name="grid" className="size-4" /> },
+          ]}
+          onChange={(next) => changePreferences({ view: next })}
+        />
+      </div>
     </div>
   );
 };

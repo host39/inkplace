@@ -1,4 +1,4 @@
-//! End-to-end encryption of My files in the browser (`docs/adr/009-end-to-end-encryption.md`), as
+//! End-to-end encryption of Inkspace Storage in the browser (`docs/adr/009-end-to-end-encryption.md`), as
 //! WebAssembly. Keys and formats come from RSAuth. Nothing here talks to a server: the web app does.
 //!
 //! Vaults and requests cross as the JSON text of the API. A failure is thrown as an `Error` whose

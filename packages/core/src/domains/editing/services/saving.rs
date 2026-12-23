@@ -124,7 +124,7 @@ impl EditService {
         }
     }
 
-    /// Puts the changes in a copy next to the file, or in My files when that is not possible. An
+    /// Puts the changes in a copy next to the file, or in Inkspace Storage when that is not possible. An
     /// open editor goes on with the copy.
     pub(super) async fn keep_copy(&self, caller: &Caller, edit: &mut Edit) -> DomainResult<()> {
         let Some(unsaved) = edit.unsaved.clone() else {

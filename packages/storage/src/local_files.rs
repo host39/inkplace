@@ -39,7 +39,7 @@ impl LocalFiles for LocalStore {
     fn my_files(&self, caller: &Caller) -> Arc<dyn Source> {
         let info = SourceInfo {
             id: SourceId::my_files(),
-            name: "My files".to_owned(),
+            name: "Inkspace Storage".to_owned(),
             kind: SourceKind::MyFiles,
             account: None,
             address: None,

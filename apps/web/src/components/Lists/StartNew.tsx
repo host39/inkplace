@@ -16,7 +16,7 @@ const TILE = "flex h-28 w-[156px] items-center justify-center rounded-lg border 
 export const StartNew: FC = () => {
   const { openDialog } = useLibrary();
   return (
-    <section className="rounded-xl bg-canvas px-5 py-4 max-md:hidden">
+    <section className="rounded-xl bg-canvas px-5 py-[18px] max-md:hidden">
       <h2 className="mb-3 text-[15px] font-semibold">Start New</h2>
       <div className="flex flex-wrap gap-[18px]">
         {KINDS.map((kind) => (
@@ -28,12 +28,12 @@ export const StartNew: FC = () => {
           >
             <span className={`${TILE} border-line group-hover:border-accent`}>
               <span
-                className={`flex size-12 items-center justify-center rounded-[10px] text-surface ${COLORS[kind]}`}
+                className={`flex size-12 items-center justify-center rounded-[10px] text-white ${COLORS[kind]}`}
               >
                 <LineIcon name="plus" className="size-6" />
               </span>
             </span>
-            <span className="mt-2 flex items-center gap-1.5">
+            <span className="mt-2.5 flex items-center gap-1.5">
               <EntryIcon kind={kind} className="size-4" />
               Blank {KIND_NAMES[kind].one}
             </span>
@@ -47,7 +47,7 @@ export const StartNew: FC = () => {
           <span className={`${TILE} border-dashed border-line group-hover:border-accent`}>
             <LineIcon name="upload" className="size-7 text-muted" />
           </span>
-          <span className="mt-2 flex items-center gap-1.5">
+          <span className="mt-2.5 flex items-center gap-1.5">
             <LineIcon name="upload" className="size-4" />
             Upload Files
           </span>

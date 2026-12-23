@@ -12,12 +12,12 @@ Documents hold what an attacker looks for. The disks of the server are encrypted
 
 ### What Can Be Encrypted
 
-**My files, names and content, as a switch for the whole account that is off by default.**
+**Inkspace Storage, names and content, as a switch for the whole account that is off by default.**
 
 | Data | Protection | Why |
 | --- | --- | --- |
-| My files of an encrypted account | End to end: the server stores sealed records and content | Only the owner opens them |
-| My files of other accounts | None beyond the disk | The [document server](./007-editor-and-clients.md) must read them |
+| Inkspace Storage of an encrypted account | End to end: the server stores sealed records and content | Only the owner opens them |
+| Inkspace Storage of other accounts | None beyond the disk | The [document server](./007-editor-and-clients.md) must read them |
 | Folders of the server, Nextcloud, OxiCloud | None beyond the source's own | They belong to other programs, which must read them |
 | Credentials of connected accounts | Sealed on the server ([ADR-008](./008-document-hub-and-saving.md#credentials)) | The server uses them without the person |
 
@@ -45,7 +45,7 @@ Keys, formats and the checks on both sides come from RSAuth ([vault](https://git
 Every file moves on its own and always exists in at least one form, so an interruption only leaves some files to move. Opening Inkspace again goes on with them.
 
 - **On.** The browser reads each plain file, seals it and stores it. The server then deletes the plain one. A file that a window still edits waits and is named until it is encrypted.
-- **Conflict copies.** A save of the document server that arrives late can still become a plain copy in My files ([ADR-008](./008-document-hub-and-saving.md#saving)), because losing it would be worse. The next open window with the key encrypts it. Once everything was encrypted, a plain file can also be one that somebody with the server made up. Inkspace then names it to the person, never replaces a file with it and does not compare it with the encrypted ones, which would tell the server whether its guess was right.
+- **Conflict copies.** A save of the document server that arrives late can still become a plain copy in Inkspace Storage ([ADR-008](./008-document-hub-and-saving.md#saving)), because losing it would be worse. The next open window with the key encrypts it. Once everything was encrypted, a plain file can also be one that somebody with the server made up. Inkspace then names it to the person, never replaces a file with it and does not compare it with the encrypted ones, which would tell the server whether its guess was right.
 - **Off.** Files become plain again, and the vault is deleted last. This is refused while there is a file that the key does not open.
 
 ## Consequences
@@ -74,7 +74,7 @@ Every file moves on its own and always exists in at least one form, so an interr
 
 | Alternative | Why rejected |
 | --- | --- |
-| Encrypting My files with a key of the server | The key lies beside the data. It adds little to LUKS |
+| Encrypting Inkspace Storage with a key of the server | The key lies beside the data. It adds little to LUKS |
 | Encrypting files in Nextcloud, OxiCloud or folders | Their own apps could no longer open them |
 | Encrypting single files or folders | People would have to remember which is which, and names would leak through the plain ones |
 | A separate passphrase | One more secret to forget. The password is already kept from the server |

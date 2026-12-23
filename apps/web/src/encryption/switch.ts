@@ -1,4 +1,4 @@
-// Moves My files between plain and encrypted. Every file moves on its own and is never in neither
+// Moves Inkspace Storage between plain and encrypted. Every file moves on its own and is never in neither
 // form, so an interruption leaves some files to move and the next try goes on with them.
 
 import type { EntryDto } from "@inkspace/contracts";
@@ -39,7 +39,7 @@ async function listPlain(): Promise<EntryDto[]> {
   return (await fetchDocuments({ source: MY_FILES })).documents;
 }
 
-/** Encrypts every plain file in My files and answers whether there was one. */
+/** Encrypts every plain file in Inkspace Storage and answers whether there was one. */
 export function encryptPlainFiles(onProgress?: OnProgress): Promise<boolean> {
   return alone(async () => {
     const waiting = new Set<string>();

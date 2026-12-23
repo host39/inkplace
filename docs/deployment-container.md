@@ -54,7 +54,7 @@ By default Euro-Office hands a document over only when its last editor closes it
 
 ## Encrypted Documents
 
-Set `AUTH_VAULT=true` to let people [encrypt My files](./adr/009-end-to-end-encryption.md). To open encrypted documents they also need the [browser editor](./adr/010-browser-editor.md). Install it on the host, where it downloads about 600 MB and keeps about 340 MB:
+Set `AUTH_VAULT=true` to let people [encrypt Inkspace Storage](./adr/009-end-to-end-encryption.md). To open encrypted documents they also need the [browser editor](./adr/010-browser-editor.md). Install it on the host, where it downloads about 600 MB and keeps about 340 MB:
 
 ```bash
 bash scripts/install-browser-editor.sh /srv/inkspace/browser-editor

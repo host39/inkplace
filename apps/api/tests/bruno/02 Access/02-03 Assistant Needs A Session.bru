@@ -1,0 +1,26 @@
+meta {
+  name: 02-03 Assistant Needs A Session
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/assistant/answers
+  body: json
+  auth: none
+}
+
+body:json {
+  { "question": "Where is the plan?" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq UNAUTHORIZED
+}
+
+docs {
+  **Endpoint:** POST /api/assistant/answers
+
+  **This test verifies:** nobody asks the assistant without signing in.
+}

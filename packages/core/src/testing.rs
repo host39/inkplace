@@ -262,7 +262,7 @@ impl Source for Files {
     }
 }
 
-/// My files, the same for everyone, and folders that are open to everyone.
+/// Inkspace Storage, the same for everyone, and folders that are open to everyone.
 pub struct FakeLocalFiles {
     pub mine: Files,
     pub folders: Vec<Files>,
@@ -581,7 +581,7 @@ impl TextReader for PlainText {
     }
 }
 
-/// My files, and a library that has nothing else.
+/// Inkspace Storage, and a library that has nothing else.
 pub fn library() -> (Files, Arc<LibraryService>) {
     let mine = Files::new(SourceId::my_files(), SourceKind::MyFiles);
     let connections = Arc::new(ConnectionService::new(

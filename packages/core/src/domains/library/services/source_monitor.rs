@@ -15,8 +15,9 @@ use crate::shared::errors::{DomainError, DomainResult};
 
 /// Counting stops here, so a huge source is not read to its end.
 const MAX_COUNTED: usize = 2_000;
-/// How long a count is good enough for the navigation.
-const FRESH_TIME: Duration = Duration::from_secs(5 * 60);
+/// How long the count of another server is good enough for the navigation. Files on this one are
+/// counted every time.
+const FRESH_TIME: Duration = Duration::from_secs(60);
 
 /// How many documents of each kind a source has.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -61,7 +62,9 @@ impl SourceMonitor {
         let checks = sources.iter().map(|source| async {
             let key = (caller.user_id, source.info().id.clone());
             let before = self.known().get(&key).cloned();
+            let is_remote = source.info().kind.is_remote();
             if let Some(check) = &before
+                && is_remote
                 && !is_forced
                 && check.problem.is_none()
                 && check.checked_at + FRESH_TIME > SystemTime::now()

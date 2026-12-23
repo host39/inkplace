@@ -93,7 +93,7 @@ export const RegisterCard: FC<RegisterCardProps> = ({ isFirst, onSignIn }) => {
           onChange={(event) => setRepeated(event.target.value)}
         />
         {(problem ?? error) && <Notice tone="error">{problem ?? error}</Notice>}
-        <Button type="submit" disabled={isRunning}>
+        <Button type="submit" className="sm:h-10" disabled={isRunning}>
           {isRunning ? "Creating" : "Create Account"}
         </Button>
       </form>

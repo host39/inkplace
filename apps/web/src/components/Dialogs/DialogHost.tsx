@@ -20,7 +20,7 @@ export const DialogHost: FC = () => {
     case "upload":
       return <UploadDialog />;
     case "copy":
-      return <SaveCopyDialog place={dialog.place} />;
+      return <SaveCopyDialog place={dialog.place} isElsewhere={dialog.isElsewhere} />;
     case "connect":
       return <ConnectDialog />;
     case "unlock":

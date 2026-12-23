@@ -4,6 +4,7 @@ import { SavesTo } from "@web/components/Dialogs/SavesTo";
 import { FolderPicker } from "@web/components/Files/FolderPicker";
 import { Field } from "@web/components/Form/Field";
 import { EntryIcon } from "@web/components/Icon/EntryIcon";
+import { LineIcon } from "@web/components/Icon/LineIcon";
 import { Modal } from "@web/components/Modal/Modal";
 import { Notice } from "@web/components/Notice/Notice";
 import { useAction } from "@web/hooks/useAction";
@@ -46,7 +47,11 @@ export const CreateDialog: FC<{ initialKind: DocumentKindDto }> = ({ initialKind
       onSubmit={submit}
       footer={
         <>
-          <Button variant="secondary" onClick={() => openDialog(undefined)}>
+          <Button
+            variant="secondary"
+            className="max-sm:hidden"
+            onClick={() => openDialog(undefined)}
+          >
             Cancel
           </Button>
           <Button type="submit" disabled={isRunning}>
@@ -62,7 +67,7 @@ export const CreateDialog: FC<{ initialKind: DocumentKindDto }> = ({ initialKind
               key={option}
               type="button"
               aria-pressed={option === kind}
-              className={`flex flex-col items-center gap-2 rounded-lg border-2 p-3 text-[13px] font-medium sm:items-start ${
+              className={`flex flex-col items-center gap-2 rounded-lg border-2 p-2.5 text-[13px] font-medium sm:items-start ${
                 option === kind ? "border-accent bg-accent-soft" : "border-line hover:bg-hover"
               }`}
               onClick={() => setKind(option)}
@@ -85,9 +90,10 @@ export const CreateDialog: FC<{ initialKind: DocumentKindDto }> = ({ initialKind
         {(problem ?? error) && <Notice tone="error">{problem ?? error}</Notice>}
         <button
           type="button"
-          className="self-start text-[13px] font-medium text-accent-ink hover:underline"
+          className="flex items-center gap-2 text-[13px] font-medium text-accent-ink hover:underline max-sm:h-12 max-sm:gap-3 max-sm:rounded-lg max-sm:border max-sm:border-line max-sm:px-3 max-sm:text-[15px] max-sm:text-ink sm:self-start"
           onClick={() => openDialog({ type: "upload" })}
         >
+          <LineIcon name="upload" className="size-4 max-sm:size-5" />
           Upload Files Instead
         </button>
       </div>

@@ -214,6 +214,28 @@ async fn lists_what_was_opened_last_first_and_while_its_source_is_down() {
 }
 
 #[tokio::test]
+async fn a_folder_says_when_its_files_were_opened() {
+    let world = world();
+    world.mine.put("Home/a.docx", "");
+    world.mine.put("Home/b.docx", "");
+    let opened = Opened {
+        source: SourceId::my_files(),
+        path: DocumentPath::parse("Home/b.docx").expect("path"),
+        at: SystemTime::now(),
+    };
+    let recorded = world.opened.record(world.ada.user_id, &opened).await;
+    recorded.expect("recorded");
+    let folder = DocumentPath::parse("Home").expect("path");
+    let found = world
+        .service
+        .browse(&world.ada, &SourceId::my_files(), &folder)
+        .await
+        .expect("listed");
+    let times: Vec<_> = found.iter().map(|found| found.opened_at).collect();
+    assert_eq!(times, [None, Some(opened.at)]);
+}
+
+#[tokio::test]
 async fn counts_files_and_remembers_the_count_of_a_source_that_is_down() {
     let world = world();
     world.connect().await;

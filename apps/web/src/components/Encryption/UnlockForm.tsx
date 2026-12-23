@@ -30,7 +30,7 @@ const Doubt: FC<{ doubt?: string }> = ({ doubt }) => {
   );
 };
 
-/** Every way to unlock My files that the account has. */
+/** Every way to unlock Inkspace Storage that the account has. */
 export const UnlockForm: FC<{ onUnlocked?: () => void }> = ({ onUnlocked }) => {
   const { lock, header, doubt } = useVault();
   const { user } = useSession();

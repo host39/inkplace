@@ -25,7 +25,7 @@ const Off: FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
   return (
     <>
       <ul className="flex list-disc flex-col gap-1.5 pl-5">
-        <li>Names and contents of My files can only be read on your devices.</li>
+        <li>Names and contents of Inkspace Storage can only be read on your devices.</li>
         <li>Files in other sources stay as they are.</li>
         <li>
           {editorUrl
@@ -47,7 +47,7 @@ const On: FC<{ header: VaultResponse; onTurnOff: () => void }> = ({ header, onTu
     <div>
       <WaitingFiles />
       <ArrivedFiles />
-      <SettingRow label="Names and Contents of My Files">
+      <SettingRow label="Names and Contents of Inkspace Storage">
         <span className="pill bg-success-soft text-success">Encrypted</span>
       </SettingRow>
       <SettingRow label="Recovery Key">
@@ -70,7 +70,7 @@ const On: FC<{ header: VaultResponse; onTurnOff: () => void }> = ({ header, onTu
   );
 };
 
-/** End-to-end encryption of My files. */
+/** End-to-end encryption of Inkspace Storage. */
 const EncryptionPage: FC = () => {
   const { lock, header } = useVault();
   const [dialog, setDialog] = useState<"on" | "off">();

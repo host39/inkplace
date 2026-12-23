@@ -1,5 +1,6 @@
 import Button from "@web/components/Button/Button";
 import { LineIcon } from "@web/components/Icon/LineIcon";
+import { SheetHandle } from "@web/components/Modal/SheetHandle";
 import { type FC, type ReactNode, useEffect, useId, useRef } from "react";
 
 type ModalProps = {
@@ -10,10 +11,19 @@ type ModalProps = {
   footer?: ReactNode;
   /** Makes the content a form. A child with `data-focus` gets the focus first. */
   onSubmit?: () => void;
+  /** `wide` has room for columns. */
+  size?: "normal" | "wide";
 };
 
 /** A dialog on large screens and a sheet at the bottom of a phone. */
-export const Modal: FC<ModalProps> = ({ title, onClose, children, footer, onSubmit }) => {
+export const Modal: FC<ModalProps> = ({
+  title,
+  onClose,
+  children,
+  footer,
+  onSubmit,
+  size = "normal",
+}) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -50,10 +60,11 @@ export const Modal: FC<ModalProps> = ({ title, onClose, children, footer, onSubm
           onClose();
         }
       }}
-      className="m-auto w-full max-w-xl overflow-hidden rounded-xl bg-surface text-ink shadow-[0_18px_48px_rgb(0_0_0/0.28)] max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none"
+      className={`m-auto w-full overflow-hidden rounded-2xl bg-surface text-ink shadow-[0_18px_48px_rgb(0_0_0/0.28)] max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none ${size === "wide" ? "max-w-[860px]" : "max-w-[600px]"}`}
     >
       <div className="flex max-h-[88dvh] flex-col">
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <SheetHandle className="mt-2 mb-0 sm:hidden" />
+        <div className="flex items-center justify-between px-5 pt-4 pb-3 max-sm:pt-1.5">
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>

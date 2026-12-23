@@ -20,3 +20,4 @@ To add a new ADR:
 - [008 - Document Hub and Saving](./008-document-hub-and-saving.md)
 - [009 - End-to-End Encryption](./009-end-to-end-encryption.md)
 - [010 - Browser Editor](./010-browser-editor.md)
+- [011 - Search in Documents and the Assistant](./011-search-and-assistant.md)

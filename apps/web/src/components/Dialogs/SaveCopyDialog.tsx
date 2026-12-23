@@ -1,8 +1,7 @@
-import type { EntryDto, PlaceDto } from "@inkspace/contracts";
+import type { PlaceDto } from "@inkspace/contracts";
 import Button from "@web/components/Button/Button";
 import { SavesTo } from "@web/components/Dialogs/SavesTo";
 import { FolderPicker } from "@web/components/Files/FolderPicker";
-import { PlaceLabel } from "@web/components/Files/PlaceLabel";
 import { Field } from "@web/components/Form/Field";
 import { Modal } from "@web/components/Modal/Modal";
 import { Notice } from "@web/components/Notice/Notice";
@@ -15,30 +14,37 @@ import {
   joinPath,
   nameProblem,
   parentPath,
+  sourceName,
   splitName,
 } from "@web/library/files";
 import { useDefaultFolder } from "@web/library/useFolder";
-import { useOpenFile } from "@web/library/useOpenFile";
+import { editorPath } from "@web/routes/path";
 import { type FC, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+type SaveCopyDialogProps = {
+  place: PlaceDto;
+  /** Whether the copy starts in another folder, because the one of the file may be read only. */
+  isElsewhere: boolean;
+};
 
 /** The folder of the file itself when the person can write there. */
-function useCopyFolder(place: PlaceDto): PlaceDto {
+function useCopyFolder({ place, isElsewhere }: SaveCopyDialogProps): PlaceDto {
   const { findSource } = useLibrary();
   const fallback = useDefaultFolder();
   const path = parentPath(place.path);
-  return canSaveIn(findSource(place.sourceId), path)
+  return !isElsewhere && canSaveIn(findSource(place.sourceId), path)
     ? { sourceId: place.sourceId, path }
     : fallback;
 }
 
-export const SaveCopyDialog: FC<{ place: PlaceDto }> = ({ place }) => {
-  const { openDialog, refresh } = useLibrary();
-  const openFile = useOpenFile();
+export const SaveCopyDialog: FC<SaveCopyDialogProps> = ({ place, isElsewhere }) => {
+  const { openDialog, refresh, findSource } = useLibrary();
+  const navigate = useNavigate();
   const { stem, extension } = splitName(fileName(place.path));
-  const [name, setName] = useState(`${stem} (Copy)`);
-  const [folder, setFolder] = useState(useCopyFolder(place));
+  const [name, setName] = useState(`${stem} (My Copy)`);
+  const [folder, setFolder] = useState(useCopyFolder({ place, isElsewhere }));
   const [problem, setProblem] = useState<string>();
-  const [copy, setCopy] = useState<EntryDto>();
   const { isRunning, error, run } = useAction();
   const file = extension ? `${name.trim()}.${extension}` : name.trim();
   const close = () => openDialog(undefined);
@@ -49,39 +55,14 @@ export const SaveCopyDialog: FC<{ place: PlaceDto }> = ({ place }) => {
     if (!found) {
       await run(async () => {
         const target = { sourceId: folder.sourceId, path: joinPath(folder.path, file) };
-        setCopy(await storeDocument(target, await fetchContent(place)));
+        const copy = await storeDocument(target, await fetchContent(place));
+        close();
         refresh();
+        // Not in a new tab, because browsers block those once the click is over.
+        navigate(editorPath(copy));
       });
     }
   };
-
-  if (copy) {
-    return (
-      <Modal
-        title="Copy Saved"
-        onClose={close}
-        footer={
-          <>
-            <Button variant="secondary" onClick={close}>
-              Close
-            </Button>
-            <Button
-              onClick={() => {
-                close();
-                openFile(copy);
-              }}
-            >
-              Open Copy
-            </Button>
-          </>
-        }
-      >
-        <div className="font-medium">
-          <PlaceLabel sourceId={copy.sourceId} path={copy.path} />
-        </div>
-      </Modal>
-    );
-  }
 
   return (
     <Modal
@@ -94,12 +75,16 @@ export const SaveCopyDialog: FC<{ place: PlaceDto }> = ({ place }) => {
             Cancel
           </Button>
           <Button type="submit" disabled={isRunning}>
-            {isRunning ? "Saving" : "Save Copy"}
+            {isRunning ? "Saving" : "Save Copy and Open"}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
+        <p>
+          The original stays in {sourceName(findSource(place.sourceId))}, unchanged. The copy is a
+          new file you can edit.
+        </p>
         <Field
           label="Name"
           data-focus
@@ -108,7 +93,7 @@ export const SaveCopyDialog: FC<{ place: PlaceDto }> = ({ place }) => {
           onChange={(event) => setName(event.target.value)}
         />
         <FolderPicker value={folder} onChange={setFolder} />
-        <SavesTo folder={folder} name={file} />
+        <SavesTo label="New file:" folder={folder} name={file} />
         {(problem ?? error) && <Notice tone="error">{problem ?? error}</Notice>}
       </div>
     </Modal>

@@ -28,7 +28,7 @@ const GRANT_TIME: Duration = Duration::from_secs(10 * 60 * 60);
 /// How long a document stays open here after the last window closed. The editor sends its last
 /// save a moment later, and a person may still decide about a conflict.
 const IDLE_TIME: Duration = Duration::from_secs(5 * 60);
-/// How long to wait for a source that does not answer before the changes go to My files.
+/// How long to wait for a source that does not answer before the changes go to Inkspace Storage.
 const PATIENCE: Duration = Duration::from_secs(24 * 60 * 60);
 /// How long a person can look up where the changes of a closed document went.
 const HISTORY: Duration = Duration::from_secs(7 * 24 * 60 * 60);

@@ -8,7 +8,7 @@ import { SourceBadge } from "@web/components/Icon/SourceBadge";
 import { Modal } from "@web/components/Modal/Modal";
 import { Notice } from "@web/components/Notice/Notice";
 import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
-import { useAction } from "@web/hooks/useAction";
+import { type Action, useAction } from "@web/hooks/useAction";
 import { useRemote } from "@web/hooks/useRemote";
 import { useLibrary } from "@web/library/context";
 import { type FC, useCallback, useState } from "react";
@@ -18,137 +18,165 @@ const METHOD_LABELS: Record<SignInMethodDto, string> = {
   oauth: "Sign In With OAuth2",
 };
 
-type ServerProps = {
+type ServerCardProps = {
   server: CloudServerDto;
-  onConnected: () => void;
+  isChosen: boolean;
+  onChoose: () => void;
 };
 
-const AppPassword: FC<ServerProps> = ({ server, onConnected }) => {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const { isRunning, error, run } = useAction();
+const ServerCard: FC<ServerCardProps> = ({ server, isChosen, onChoose }) => (
+  <button
+    type="button"
+    aria-pressed={isChosen}
+    className={`flex min-h-[70px] min-w-0 items-center gap-3 rounded-lg border-2 p-3 text-left ${
+      isChosen ? "border-accent bg-accent-soft" : "border-line hover:bg-hover"
+    }`}
+    onClick={onChoose}
+  >
+    <SourceBadge kind={server.kind} size="huge" />
+    <span className="min-w-0">
+      <span className="block truncate text-[13px] font-semibold">{server.name}</span>
+      <span className="block truncate text-xs text-muted">{new URL(server.url).host}</span>
+    </span>
+  </button>
+);
 
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const account = { serverId: server.id, username: username.trim(), password };
-        if (await run(() => connectAccount(account))) {
-          onConnected();
-        }
-      }}
-    >
-      <Field
-        label="Username"
-        autoComplete="off"
-        autoCapitalize="none"
-        required
-        value={username}
-        onChange={(event) => setUsername(event.target.value)}
-      />
-      <Field
-        label="App Password"
-        type="password"
-        autoComplete="off"
-        required
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-      />
-      {error && <Notice tone="error">{error}</Notice>}
-      <Button type="submit" variant="secondary" disabled={isRunning} className="self-start">
-        {isRunning ? "Connecting" : "Connect"}
-      </Button>
-    </form>
-  );
+type SignInProps = {
+  server: CloudServerDto;
+  action: Action;
+  onStarted: (signIn: StartedSignInDto) => void;
 };
 
-const ServerSignIn: FC<ServerProps> = ({ server, onConnected }) => {
-  const [started, setStarted] = useState<StartedSignInDto>();
-  const { isRunning, error, run } = useAction();
-
+const SignInButtons: FC<SignInProps> = ({ server, action, onStarted }) => {
   const start = (method: SignInMethodDto) =>
-    run(async () => {
+    action.run(async () => {
       const signIn = await startSignIn({ serverId: server.id, method });
       if (signIn.ticket) {
-        setStarted(signIn);
+        onStarted(signIn);
       } else {
         // OAuth2 comes back to the page for connections.
         window.location.assign(signIn.url);
       }
     });
-
-  if (started) {
-    return <BrowserSignIn serverName={server.name} signIn={started} onConnected={onConnected} />;
-  }
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        {server.signInMethods.map((method) => (
-          <Button key={method} disabled={isRunning} onClick={() => start(method)}>
-            {METHOD_LABELS[method]}
-          </Button>
-        ))}
-      </div>
-      {error && <Notice tone="error">{error}</Notice>}
-      <details className="border-t border-line pt-3">
-        <summary className="font-medium">Use an App Password</summary>
-        <div className="pt-3">
-          <AppPassword server={server} onConnected={onConnected} />
-        </div>
-      </details>
+    <div className="flex flex-wrap items-center gap-2">
+      {server.signInMethods.map((method) => (
+        <Button
+          key={method}
+          variant="secondary"
+          disabled={action.isRunning}
+          onClick={() => start(method)}
+        >
+          {METHOD_LABELS[method]}
+        </Button>
+      ))}
+      <span className="text-[13px] text-muted">or use an app password.</span>
     </div>
   );
 };
 
+/** Connects an account of the person on a server that the operator listed. */
 export const ConnectDialog: FC = () => {
   const { openDialog, refresh } = useLibrary();
-  const { data: servers, error } = useRemote("servers", fetchServers);
-  const [chosen, setChosen] = useState<CloudServerDto>();
-  const server = chosen ?? (servers?.length === 1 ? servers[0] : undefined);
+  const { data: servers, error: loadError } = useRemote("servers", fetchServers);
+  const [chosenId, setChosenId] = useState<string>();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [started, setStarted] = useState<StartedSignInDto>();
+  const action = useAction();
+  const server = servers?.find(({ id }) => id === chosenId) ?? servers?.[0];
+  const close = useCallback(() => openDialog(undefined), [openDialog]);
 
   const onConnected = useCallback(() => {
     refresh();
-    openDialog(undefined);
-  }, [refresh, openDialog]);
+    close();
+  }, [refresh, close]);
 
+  const connect = async () => {
+    const account = { serverId: server?.id ?? "", username: username.trim(), password };
+    if (await action.run(() => connectAccount(account))) {
+      onConnected();
+    }
+  };
+
+  const choose = ({ id }: CloudServerDto) => {
+    setChosenId(id);
+    setStarted(undefined);
+    // An app password belongs to one server and must not reach another.
+    setPassword("");
+  };
+
+  const hasForm = server && !started;
   return (
     <Modal
-      title={server ? `Connect ${server.name}` : "Add Source"}
-      onClose={() => openDialog(undefined)}
+      title="Add Source"
+      onClose={close}
+      onSubmit={hasForm ? connect : undefined}
+      footer={
+        hasForm && (
+          <>
+            <Button variant="secondary" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={action.isRunning}>
+              {action.isRunning ? "Connecting" : "Add Source"}
+            </Button>
+          </>
+        )
+      }
     >
-      {!!error && <Notice tone="error">{describeError(error)}</Notice>}
-      {!servers && !error && <DefaultLoading />}
-      {servers?.length === 0 && (
-        <p>
-          The administrator of this server adds folders, Nextcloud and OxiCloud in{" "}
-          <code>SOURCES_FILE</code>. There is no server to connect to yet.
-        </p>
-      )}
-      {server ? (
-        <div className="flex flex-col gap-4">
-          <p className="break-words text-muted">{server.url}</p>
-          <ServerSignIn key={server.id} server={server} onConnected={onConnected} />
-        </div>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {servers?.map((option) => (
-            <li key={option.id}>
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 rounded-lg border border-line p-3 text-left hover:bg-hover"
-                onClick={() => setChosen(option)}
-              >
-                <SourceBadge source={option} size="large" />
-                <span className="min-w-0">
-                  <span className="block font-medium">{option.name}</span>
-                  <span className="block truncate text-xs text-muted">{option.url}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-col gap-4">
+        {!!loadError && <Notice tone="error">{describeError(loadError)}</Notice>}
+        {!servers && !loadError && <DefaultLoading />}
+        {servers?.length === 0 && (
+          <p>
+            The administrator of this server adds folders, Nextcloud and OxiCloud in{" "}
+            <code>SOURCES_FILE</code>. There is no server to connect to yet.
+          </p>
+        )}
+        {servers && servers.length > 0 && (
+          <fieldset aria-label="Server" className="grid gap-2.5 sm:grid-cols-3">
+            {servers.map((option) => (
+              <ServerCard
+                key={option.id}
+                server={option}
+                isChosen={option.id === server?.id}
+                onChoose={() => choose(option)}
+              />
+            ))}
+          </fieldset>
+        )}
+        {server && started && (
+          <BrowserSignIn serverName={server.name} signIn={started} onConnected={onConnected} />
+        )}
+        {hasForm && (
+          <>
+            <Field label="Server Address" value={server.url} readOnly />
+            {server.signInMethods.length > 0 && (
+              <SignInButtons server={server} action={action} onStarted={setStarted} />
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Username"
+                autoComplete="off"
+                autoCapitalize="none"
+                required
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+              />
+              <Field
+                label="App Password"
+                type="password"
+                autoComplete="off"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
+            {action.error && <Notice tone="error">{action.error}</Notice>}
+          </>
+        )}
+      </div>
     </Modal>
   );
 };

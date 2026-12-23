@@ -1,4 +1,4 @@
-//! My files of accounts that are encrypted end to end.
+//! Inkspace Storage of accounts that are encrypted end to end.
 
 use axum::Json;
 use axum::body::Body;
@@ -200,7 +200,7 @@ async fn delete(
 #[into_params(parameter_in = Query)]
 struct RestoreQuery {
     revision: i64,
-    /// Where the file goes in My files.
+    /// Where the file goes in Inkspace Storage.
     path: String,
 }
 
