@@ -345,7 +345,9 @@ fn welcome<R: Runtime>(app: &AppHandle<R>, page: &Url) -> Result<(), ShellError>
                 .window(MAIN)
                 .permission("allow-save-file")
                 .permission("allow-change-server")
-                .permission("opener:default"),
+                // Links that ask for a new tab open in the browser of the system.
+                .permission("opener:allow-open-url")
+                .permission("opener:allow-default-urls"),
         )?;
         lock(&shell.visit).granted.push(server);
     }
