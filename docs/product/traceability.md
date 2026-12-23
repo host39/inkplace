@@ -39,11 +39,11 @@ The API and the web app cover finding, opening, editing and saving documents in 
 
 | Requirement | Covered by |
 | --- | --- |
-| Phone client: sign in, browse, open and edit | #6 (Android); #7 (iOS, human-blocked) |
+| Phone client: sign in, browse, open and edit | #6 (Android) |
 | Desktop client: sign in, browse, open and edit | #8 |
-| Adapt an existing client rather than rewrite | #3 (client strategy), then #6, #7, #8 |
-| Deliberately trusted self-signed certificate, verification never disabled | Clients: #6, #7, #8. Server to source: #11, #13 |
-| No external hosted identity or storage required to see self-hosted files | #4 (RSAuth on the home-lab server), #6, #7, #8 |
+| Adapt an existing client rather than rewrite | #3 (client strategy), then #6, #8 |
+| Deliberately trusted self-signed certificate, verification never disabled | Clients: #6, #8. Server to source: #11, #13 |
+| No external hosted identity or storage required to see self-hosted files | #4 (RSAuth on the home-lab server), #6, #8 |
 | Evaluate editors and clients for trust, footprint, compatibility and integration | #3 |
 | Verify product boundaries, source provenance and resource use in the initial research | #3 (editors and clients), ADR-006 (Nextcloud and OxiCloud provenance) |
 
@@ -53,10 +53,9 @@ The API and the web app cover finding, opening, editing and saving documents in 
 | --- | --- |
 | Sign in and find documents from two distinct sources | #4 (files on the service) with #11 (Nextcloud) |
 | Open and save a document, spreadsheet and presentation with correct permissions | #5 (files on the service), #12 (Nextcloud), #13 (OxiCloud) acceptance criteria |
-| Repeat a supported workflow on a phone | #6 (Android); iOS in #7 waits on its human-blocked label |
+| Repeat a supported workflow on a phone | #6 (Android) |
 | A disconnected source does not make the rest unusable | #11 (unreachable server test), #4 |
 
 ## Gaps and Follow-Ups
 
 - OneDrive had no issue: filed as #15.
-- iOS (#7) is labeled human-blocked, so the phone validation runs on Android only until the owner removes the label.
