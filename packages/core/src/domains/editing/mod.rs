@@ -8,7 +8,9 @@ pub use crate::domains::editing::entities::{
     Access, Base, Edit, EditGrant, EditorLock, SourceLock, Spooled, Unsaved, UnsavedReason,
     ViewReason,
 };
-pub use crate::domains::editing::repositories::{EditRepository, Editor, EditorAction, SpoolStore};
+pub use crate::domains::editing::repositories::{
+    EditRepository, Editor, EditorAction, EditorInfo, SpoolStore,
+};
 pub use crate::domains::editing::services::{
     ConflictChoice, EditService, FileInfo, LockRequest, LockResult, OpenEdit, PutResult,
 };

@@ -9,15 +9,19 @@ use axum::body::Body;
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
 use axum::http::{HeaderMap, Method, Request, StatusCode};
 use http_body_util::BodyExt;
-use inkspace_core::testing::{Connections, Edits, EncryptedFiles, FakeCloud};
+use inkspace_assistant::{ChatModel, ChatModelConfig};
+use inkspace_contracts::CertificateDto;
+use inkspace_core::testing::{Connections, Edits, EncryptedFiles, FakeCloud, OpenedDocuments};
 use inkspace_core::{
-    CloudServer, ConnectionService, EditService, EncryptedFileService, Encryption, Environment,
-    LibraryService, LogLevel, ServerKind, SourceCatalog,
+    AssistantService, CloudServer, ConnectionService, EditService, EncryptedFileService,
+    Encryption, Environment, LibraryService, LogLevel, SearchService, ServerKind, SourceCatalog,
+    SourceMonitor,
 };
 use inkspace_database::{DbConfig, DbSsl};
 use inkspace_editor::{WopiEditor, WopiEditorConfig};
 use inkspace_security::AesCipher;
 use inkspace_storage::{DiskSpool, LocalStore};
+use inkspace_text::OfficeText;
 use rsauth::base64url::encode;
 use rsauth::testing::{FakeOpaque, Fakes};
 use rsauth::{AuthConfig, RsAuth, Signups};
@@ -54,6 +58,7 @@ pub fn config() -> AppConfig {
         max_file_size: MAX_FILE_SIZE,
         editor: None,
         browser_editor: None,
+        assistant: None,
         db: DbConfig {
             host: "127.0.0.1".to_owned(),
             port: 1,
@@ -127,10 +132,11 @@ async fn build(config: AppConfig, disk: &std::path::Path, cloud: Arc<FakeCloud>)
         .map(|editor| Arc::new(WopiEditor::new(editor.wopi.clone()).expect("editor")));
     let contents = DiskSpool::open(disk.join("encrypted"), MAX_FILE_SIZE).expect("contents");
     let encryption: Arc<dyn Encryption> = Arc::new(Vaults::new(&auth));
+    let opened = Arc::<OpenedDocuments>::default();
     let edits = Arc::new(EditService::new(
         Arc::new(Edits::default()),
         catalog.clone(),
-        connections.clone(),
+        opened.clone(),
         Arc::new(Directory(auth.service().clone())),
         encryption.clone(),
         Arc::new(spool),
@@ -143,15 +149,33 @@ async fn build(config: AppConfig, disk: &std::path::Path, cloud: Arc<FakeCloud>)
         catalog.clone(),
         edits.clone(),
     );
+    let library = Arc::new(LibraryService::new(
+        catalog.clone(),
+        connections.clone(),
+        encryption,
+        opened,
+    ));
+    let search = Arc::new(SearchService::new(library.clone(), Arc::new(OfficeText)));
+    let assistant = config.assistant.as_ref().map(|model| {
+        let model = Arc::new(ChatModel::new(model.clone()).expect("a client"));
+        Arc::new(AssistantService::new(model, search.clone()))
+    });
     create_apps(AppDependencies {
         db: inkspace_database::create_pool(&config.db),
         config,
         auth,
-        library: Arc::new(LibraryService::new(
-            catalog,
-            connections.clone(),
-            encryption,
-        )),
+        library,
+        monitor: Arc::new(SourceMonitor::new(catalog)),
+        search,
+        assistant,
+        certificates: vec![CertificateDto {
+            server_name: "Cloud".to_owned(),
+            server_url: "https://cloud.example".to_owned(),
+            subject: "CN=cloud.example".to_owned(),
+            issuer: "CN=Home CA".to_owned(),
+            fingerprint: "AB:CD".to_owned(),
+            expires_at: "2030-01-01T00:00:00Z".to_owned(),
+        }],
         connections,
         edits,
         encrypted: Arc::new(encrypted),
@@ -181,7 +205,22 @@ impl Server {
             .respond_with(ResponseTemplate::new(200).set_body_string(discovery))
             .mount(&editor)
             .await;
+        // The model answers with the last thing it was asked, so tests see what it gets.
+        Mock::given(path("/v1/chat/completions"))
+            .respond_with(|request: &wiremock::Request| {
+                let asked: Value = request.body_json().expect("json");
+                let content = &asked["messages"][1]["content"];
+                ResponseTemplate::new(200)
+                    .set_body_json(json!({ "choices": [{ "message": { "content": content } }] }))
+            })
+            .mount(&editor)
+            .await;
         let config = AppConfig {
+            assistant: Some(ChatModelConfig {
+                url: Url::parse(&format!("{}/v1", editor.uri())).expect("address"),
+                model: "small".to_owned(),
+                key: None,
+            }),
             editor: Some(EditorConfig {
                 wopi_port: 3001,
                 wopi: WopiEditorConfig {

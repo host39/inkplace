@@ -31,6 +31,8 @@ pub struct Edit {
     pub unsaved: Option<Unsaved>,
     /// Set when changes went to a copy instead of the file.
     pub saved_as: Option<(SourceId, DocumentPath)>,
+    /// When the file last got changes from the editor.
+    pub saved_at: Option<SystemTime>,
     pub touched_at: SystemTime,
     pub closed_at: Option<SystemTime>,
 }
@@ -103,6 +105,7 @@ impl Edit {
             editor_lock: None,
             unsaved: None,
             saved_as: None,
+            saved_at: None,
             touched_at: SystemTime::now(),
             closed_at: None,
         }
@@ -192,6 +195,7 @@ impl Edit {
             size: content.size,
         });
         self.unsaved = None;
+        self.saved_at = Some(SystemTime::now());
     }
 
     pub fn touch(&mut self) {

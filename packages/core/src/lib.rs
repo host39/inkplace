@@ -11,6 +11,8 @@ pub mod shared;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
+// Questions and filters in plain language
+pub use crate::domains::assistant::{Answer, AssistantService, LanguageModel, SmartFilter};
 // Accounts on Nextcloud and OxiCloud servers
 pub use crate::domains::connections::{
     AppPassword, CloudGateway, CloudServer, Connection, ConnectionRepository, ConnectionService,
@@ -20,8 +22,8 @@ pub use crate::domains::connections::{
 // Documents that are open in the editor
 pub use crate::domains::editing::{
     Access, Base, ConflictChoice, Edit, EditGrant, EditRepository, EditService, Editor,
-    EditorAction, EditorLock, FileInfo, LockRequest, LockResult, OpenEdit, PutResult, SourceLock,
-    SpoolStore, Spooled, Unsaved, UnsavedReason, ViewReason,
+    EditorAction, EditorInfo, EditorLock, FileInfo, LockRequest, LockResult, OpenEdit, PutResult,
+    SourceLock, SpoolStore, Spooled, Unsaved, UnsavedReason, ViewReason,
 };
 // Files that only their owner can read
 pub use crate::domains::encrypted::{
@@ -29,9 +31,14 @@ pub use crate::domains::encrypted::{
 };
 // Documents and where they live
 pub use crate::domains::library::{
-    ByteStream, DocumentFilter, DocumentKind, DocumentPath, Entry, Found, LibraryService, Listing,
-    LocalFiles, Locking, OpenFile, Replace, STAGING_PREFIX, Source, SourceCatalog, SourceId,
-    SourceInfo, SourceKind, SourceStatus, error,
+    ByteStream, Counts, DocumentFilter, DocumentKind, DocumentPath, Entry, Found, LibraryService,
+    Listing, LocalFiles, Locking, OpenFile, Opened, OpenedRepository, Replace, STAGING_PREFIX,
+    Source, SourceCatalog, SourceCheck, SourceId, SourceInfo, SourceKind, SourceMonitor,
+    SourceStatus, error, extension,
+};
+// What is written in documents
+pub use crate::domains::search::{
+    Hit, Passage, Passages, SearchQuery, SearchResults, SearchService, Snippet, TextReader,
 };
 // Ports (interfaces implemented by adapters in other crates)
 pub use crate::ports::accounts::{Account, Accounts, Caller};

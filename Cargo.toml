@@ -11,6 +11,7 @@ license = "PolyForm-Noncommercial-1.0.0"
 
 [workspace.dependencies]
 # Internal crates
+inkspace-assistant = { path = "packages/assistant" }
 inkspace-cloud = { path = "packages/cloud" }
 inkspace-contracts = { path = "packages/contracts" }
 inkspace-core = { path = "packages/core" }
@@ -20,6 +21,7 @@ inkspace-logger = { path = "packages/logger" }
 inkspace-middleware = { path = "packages/middleware" }
 inkspace-security = { path = "packages/security" }
 inkspace-storage = { path = "packages/storage" }
+inkspace-text = { path = "packages/text" }
 
 # Authentication (https://github.com/atb00ker/rsauth): pinned to a commit until the first release
 # tag. Each member enables only the features it uses.
@@ -77,6 +79,10 @@ uuid = "1.18.1"
 # Exactly the version of the `wasm-bindgen` command (`make tools`).
 wasm-bindgen = "=0.2.130"
 wiremock = "0.6.5"
+# Reads the certificates of the operator to show who issued them and when they end.
+x509-parser = "0.18.1"
+# Unpacks office files for the search, with the pure Rust deflate.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

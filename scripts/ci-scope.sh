@@ -26,8 +26,8 @@ classify() (
         esac ;;
       apps/web/*|scripts/build-wasm.sh) web=true ;;
       apps/api/browser-editor/*) rust=true web=true ;;
-      apps/api/*|packages/cloud/*|packages/core/*|packages/database/*|packages/editor/*|packages/logger/*|\
-      packages/middleware/*|packages/security/*|packages/storage/*)
+      apps/api/*|packages/assistant/*|packages/cloud/*|packages/core/*|packages/database/*|packages/editor/*|packages/logger/*|\
+      packages/middleware/*|packages/security/*|packages/storage/*|packages/text/*)
         rust=true ;;
       rustfmt.toml) rust=true ;;
       packages/contracts/*|packages/vault/*) rust=true web=true ;;

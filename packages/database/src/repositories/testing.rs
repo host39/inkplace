@@ -14,6 +14,7 @@ pub async fn scratch() -> Result<DbPool, BoxError> {
         .await?;
     for create in [
         "CREATE TEMPORARY TABLE connections (LIKE public.connections INCLUDING ALL)",
+        "CREATE TEMPORARY TABLE opened_documents (LIKE public.opened_documents INCLUDING ALL)",
         "CREATE TEMPORARY TABLE edits (LIKE public.edits INCLUDING ALL)",
         "CREATE TEMPORARY TABLE edit_grants (LIKE public.edit_grants INCLUDING ALL)",
         "CREATE TEMPORARY TABLE encrypted_files (LIKE public.encrypted_files INCLUDING ALL)",

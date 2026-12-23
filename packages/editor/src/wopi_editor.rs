@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use futures_util::StreamExt;
-use inkspace_core::{DomainError, DomainResult, Editor, EditorAction};
+use inkspace_core::{DomainError, DomainResult, Editor, EditorAction, EditorInfo};
 use inkspace_security::{ClientError, http_client};
 use reqwest::Client;
 use tokio::sync::Mutex;
@@ -119,5 +119,21 @@ impl Editor for WopiEditor {
         let discovery = self.discover(MAX_AGE).await?;
         let source = format!("{}/wopi/files/{edit_id}", self.config.wopi_url);
         Ok(discovery.action(extension, &self.config.public_url, &source))
+    }
+
+    async fn check(&self) -> DomainResult<EditorInfo> {
+        let discovery = Arc::new(self.fetch().await?);
+        *self.discovery.lock().await = Some((Instant::now(), Arc::clone(&discovery)));
+        let (editable, viewable) = discovery.extensions();
+        Ok(EditorInfo {
+            address: self
+                .config
+                .public_url
+                .as_str()
+                .trim_end_matches('/')
+                .to_owned(),
+            editable,
+            viewable,
+        })
     }
 }

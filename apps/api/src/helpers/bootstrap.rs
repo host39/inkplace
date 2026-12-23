@@ -5,22 +5,27 @@ use std::os::unix::fs::DirBuilderExt;
 use std::sync::Arc;
 use std::time::Duration;
 
+use inkspace_assistant::ChatModel;
 use inkspace_cloud::Cloud;
 use inkspace_core::{
-    BoxError, ConnectionService, EditService, Editor, EncryptedFileService, Encryption,
-    LibraryService, SourceCatalog,
+    AssistantService, BoxError, ConnectionService, EditService, Editor, EncryptedFileService,
+    Encryption, LibraryService, OpenedRepository, SearchService, SourceCatalog, SourceMonitor,
 };
 use inkspace_database::operations::migrate;
 use inkspace_database::{
     DbPool, Env, SqlxConnectionRepository, SqlxEditRepository, SqlxEncryptedFileRepository,
+    SqlxOpenedRepository,
 };
 use inkspace_editor::WopiEditor;
 use inkspace_logger::LoggerOptions;
+use inkspace_security::describe_certificates;
 use inkspace_storage::{DiskSpool, LocalStore};
+use inkspace_text::OfficeText;
 use rsauth::{AuthConfig, RsAuth};
 
 use crate::config::{AppConfig, Sources};
 use crate::helpers::auth::Directory;
+use crate::helpers::convert;
 use crate::helpers::encryption::Vaults;
 use crate::{AppDependencies, Apps, create_apps};
 
@@ -87,6 +92,15 @@ fn wire(
             .map(|entry| (&entry.server, entry.certificate.as_deref())),
         callback,
     )?;
+    let certificates = sources
+        .servers
+        .iter()
+        .flat_map(|entry| {
+            let found = describe_certificates(entry.certificate.as_deref().unwrap_or_default());
+            let found = found.into_iter();
+            found.map(|certificate| convert::certificate(&entry.server, certificate))
+        })
+        .collect();
     let connections = Arc::new(ConnectionService::new(
         sources
             .servers
@@ -123,10 +137,11 @@ fn wire(
     let max_sealed_size = config.max_file_size + config.max_file_size / 1024 + 1024;
     let contents = DiskSpool::open(config.data_dir.join("encrypted"), max_sealed_size)?;
     let encryption: Arc<dyn Encryption> = Arc::new(Vaults::new(&auth));
+    let opened: Arc<dyn OpenedRepository> = Arc::new(SqlxOpenedRepository::new(db.clone()));
     let edits = Arc::new(EditService::new(
         Arc::new(SqlxEditRepository::new(db.clone())),
         Arc::clone(&catalog),
-        Arc::clone(&connections),
+        Arc::clone(&opened),
         Arc::new(Directory(Arc::clone(auth.service()))),
         Arc::clone(&encryption),
         Arc::new(spool),
@@ -139,9 +154,29 @@ fn wire(
         Arc::clone(&catalog),
         Arc::clone(&edits),
     ));
-    let library = LibraryService::new(catalog, Arc::clone(&connections), encryption);
+    let library = Arc::new(LibraryService::new(
+        Arc::clone(&catalog),
+        Arc::clone(&connections),
+        encryption,
+        opened,
+    ));
+    let search = Arc::new(SearchService::new(
+        Arc::clone(&library),
+        Arc::new(OfficeText),
+    ));
+    let assistant = match &config.assistant {
+        Some(model) => {
+            let model = Arc::new(ChatModel::new(model.clone())?);
+            Some(Arc::new(AssistantService::new(model, Arc::clone(&search))))
+        }
+        None => None,
+    };
     Ok(AppDependencies {
-        library: Arc::new(library),
+        library,
+        monitor: Arc::new(SourceMonitor::new(catalog)),
+        search,
+        assistant,
+        certificates,
         config,
         db,
         auth,

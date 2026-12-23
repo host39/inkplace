@@ -78,8 +78,10 @@ fn source_with(
 ) -> Arc<dyn Source> {
     let info = SourceInfo {
         id: SourceId::connection(Uuid::new_v4()),
-        name: "Cloud (Ann)".to_owned(),
+        name: "Cloud".to_owned(),
         kind: server.kind.into(),
+        account: None,
+        address: None,
         is_writable: true,
     };
     let account = RemoteAccount {

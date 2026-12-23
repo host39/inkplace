@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use inkspace_core::EditorAction;
+use inkspace_core::{DocumentKind, EditorAction};
 use roxmltree::{Document, Node};
 use url::Url;
 use url::form_urlencoded::byte_serialize;
@@ -59,6 +59,24 @@ impl Discovery {
             "view" => pages.view = Some(page.to_owned()),
             _ => {}
         }
+    }
+
+    /// The types of files the library has that the editor changes, and those it only shows.
+    pub fn extensions(&self) -> (Vec<String>, Vec<String>) {
+        let mut known: Vec<_> = self
+            .pages
+            .iter()
+            .filter(|(extension, _)| DocumentKind::of(&format!("a.{extension}")).is_some())
+            .collect();
+        known.sort_by_key(|(extension, _)| *extension);
+        let (editable, viewable): (Vec<_>, Vec<_>) = known
+            .into_iter()
+            .partition(|(_, pages)| pages.edit.is_some());
+        let names = |pages: Vec<(&String, _)>| {
+            let names = pages.into_iter().map(|(extension, _)| extension.clone());
+            names.collect()
+        };
+        (names(editable), names(viewable))
     }
 
     /// The pages for a file at `wopi_source`, under the address people reach the editor at.
@@ -132,6 +150,11 @@ mod tests {
         assert_eq!(action("doc").view, page("/word/view?a=1&WOPISrc"));
         assert_eq!(action("odt").view, page("/browser/cool.html?WOPISrc"));
         assert_eq!(action("zip"), EditorAction::default());
+        let names = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+        assert_eq!(
+            discovery.extensions(),
+            (names(&["docx", "odt"]), names(&["doc"]))
+        );
     }
 
     #[test]

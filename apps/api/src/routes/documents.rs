@@ -8,10 +8,11 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use inkspace_contracts::{
     DetailsResponse, DocumentKindDto, DocumentsDto, EntryDto, ErrorResponse, ListResponse,
-    ResolveLinkRequest, SourceDto,
+    ResolveLinkRequest, SearchResultsDto, SourceCheckDto, SourceDto,
 };
-use inkspace_core::{DocumentFilter, DocumentPath, SourceId};
+use inkspace_core::{DocumentFilter, DocumentPath, SearchQuery, SourceId};
 use inkspace_middleware::{HttpError, JsonBody, PathParams, QueryParams};
+use jiff::Timestamp;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 use utoipa::IntoParams;
@@ -28,7 +29,9 @@ const MAX_LIMIT: usize = 200;
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_sources))
+        .routes(routes!(check_sources))
         .routes(routes!(list_documents))
+        .routes(routes!(search))
         .routes(routes!(list_entries))
         .routes(routes!(resolve_link))
 }
@@ -67,6 +70,84 @@ struct DocumentsQuery {
     query: Option<String>,
     /// At most 200. 50 when absent.
     limit: Option<usize>,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+struct ChecksQuery {
+    /// Ask every source now, also those that answered a moment ago.
+    #[serde(default)]
+    refresh: bool,
+}
+
+/// Which sources answer, and how many documents they have
+#[utoipa::path(
+    get,
+    path = "/sources/checks",
+    tag = "documents",
+    params(ChecksQuery),
+    responses((status = OK, body = ListResponse<SourceCheckDto>))
+)]
+async fn check_sources(
+    State(state): State<AppState>,
+    SignedIn(caller): SignedIn,
+    QueryParams(query): QueryParams<ChecksQuery>,
+) -> Result<Json<ListResponse<SourceCheckDto>>, HttpError> {
+    let checks = state.monitor.check(&caller, query.refresh).await?;
+    let items: Vec<_> = checks.into_iter().map(convert::source_check).collect();
+    Ok(Json(ListResponse {
+        total: items.len() as u64,
+        items,
+    }))
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+#[serde(rename_all = "camelCase")]
+struct SearchParams {
+    /// Words that the name or the text of a document has to have. Every document when absent.
+    #[serde(default)]
+    query: String,
+    /// Only this kind.
+    kind: Option<DocumentKindDto>,
+    /// Only this source.
+    source: Option<String>,
+    /// RFC 3339.
+    changed_after: Option<Timestamp>,
+    /// RFC 3339.
+    changed_before: Option<Timestamp>,
+}
+
+/// Find documents by their names and by what is written in them
+///
+/// Reads the documents the person opened last and the newest ones, up to 200. Others are found by
+/// name.
+#[utoipa::path(
+    get,
+    path = "/search",
+    tag = "documents",
+    params(SearchParams),
+    responses(
+        (status = OK, body = DetailsResponse<SearchResultsDto>),
+        (status = NOT_FOUND, description = "No such source", body = ErrorResponse)
+    )
+)]
+async fn search(
+    State(state): State<AppState>,
+    SignedIn(caller): SignedIn,
+    QueryParams(params): QueryParams<SearchParams>,
+) -> Result<Json<DetailsResponse<SearchResultsDto>>, HttpError> {
+    let query = SearchQuery {
+        text: params.query,
+        kind: params.kind.map(convert::document_kind),
+        source: params.source.as_deref().map(SourceId::parse).transpose()?,
+        changed_after: params.changed_after.map(Into::into),
+        changed_before: params.changed_before.map(Into::into),
+    };
+    let results = state.search.search(&caller, &query).await?;
+    Ok(Json(DetailsResponse {
+        data: convert::search_results(results),
+    }))
 }
 
 /// The newest documents across sources
@@ -274,7 +355,12 @@ mod tests {
         let server = Server::start().await;
         for uri in [
             "/api/sources",
+            "/api/sources/checks",
             "/api/documents",
+            "/api/search?query=a",
+            "/api/assistant",
+            "/api/editor",
+            "/api/certificates",
             "/api/sources/my-files/entries",
             "/api/sources/team/content?path=a.docx",
             "/api/servers",
@@ -321,6 +407,47 @@ mod tests {
         let hidden = "/api/sources/archive/content?path=old.docx";
         let refused = server.with(&member, Method::GET, hidden, "").await;
         assert_eq!(refused.status, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn searches_and_counts_what_the_person_can_read() {
+        let server = Server::start().await;
+        let member = register(&server.app, "member").await;
+        server.write("team/costs.csv", "UPS battery,40");
+        server.write("team/ups.csv", "");
+        server.write("archive/old.csv", "UPS battery,30");
+        let uri = "/api/search?query=ups&kind=spreadsheet&changedAfter=2020-01-01T00:00:00Z";
+        let found = server.with(&member, Method::GET, uri, "").await;
+        assert_eq!(found.status, StatusCode::OK, "{}", found.text);
+        let hits = found.body["data"]["hits"].as_array().expect("hits");
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0]["entry"]["name"], "ups.csv");
+        assert_eq!(hits[1]["snippet"]["matched"], "UPS");
+        assert_eq!(hits[1]["snippet"]["after"], " battery,40");
+        let wrong = "/api/search?changedAfter=yesterday";
+        let wrong = server.with(&member, Method::GET, wrong, "").await;
+        assert_eq!(wrong.status, StatusCode::BAD_REQUEST);
+
+        let uri = "/api/sources/checks?refresh=true";
+        let checks = server.with(&member, Method::GET, uri, "").await;
+        let team = &checks.body["items"][1];
+        assert_eq!(team["sourceId"], "team");
+        assert_eq!(team["counts"]["spreadsheets"], 2);
+        assert_eq!(checks.body["total"], 2);
+    }
+
+    #[tokio::test]
+    async fn only_administrators_see_where_a_folder_is() {
+        let server = Server::start().await;
+        let member = register(&server.app, "member").await;
+        let address = async |session| {
+            let sources = server.with(session, Method::GET, "/api/sources", "").await;
+            let items = sources.body["items"].as_array().expect("sources").clone();
+            let team = items.iter().find(|source| source["id"] == "team").cloned();
+            team.expect("the folder")["address"].clone()
+        };
+        assert!(address(&member).await.is_null());
+        assert!(address(&server.owner).await.is_string());
     }
 
     #[tokio::test]

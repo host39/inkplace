@@ -12,6 +12,19 @@ CREATE TABLE connections (
   CONSTRAINT connections_account_key UNIQUE (user_id, server_id, account_id)
 );
 
+-- What people opened last. Files that are encrypted end to end never get here.
+CREATE TABLE opened_documents (
+  opened_at timestamptz NOT NULL,
+  user_id   uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  source    text        NOT NULL,
+  path      text        NOT NULL
+);
+
+-- The hash keeps long paths within the size of an index entry.
+CREATE UNIQUE INDEX opened_documents_key ON opened_documents (user_id, source, md5(path));
+
+CREATE INDEX opened_documents_opened_at_idx ON opened_documents (user_id, opened_at);
+
 -- Documents that are or were open in the editor.
 CREATE TABLE edits (
   touched_at             timestamptz NOT NULL,
@@ -19,6 +32,8 @@ CREATE TABLE edits (
   source_lock_expires_at timestamptz,
   editor_lock_expires_at timestamptz,
   unsaved_since          timestamptz,
+  -- When the file last got changes from the editor.
+  saved_at               timestamptz,
   version                bigint      NOT NULL,
   base_size              bigint,
   unsaved_size           bigint,
