@@ -62,3 +62,11 @@ async fn filters_without_words() {
     let results = search.search(&ada, &sheets).await.expect("found");
     assert_eq!(paths(&results), ["three.xlsx"]);
 }
+
+#[tokio::test]
+async fn refuses_a_query_that_is_too_long() {
+    let (_, search, ada) = world();
+    let long = "word ".repeat(200);
+    let error = search.search(&ada, &query(&long)).await;
+    assert_eq!(error.expect_err("too long").code(), "VALIDATION_ERROR");
+}

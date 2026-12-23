@@ -93,3 +93,15 @@ fn takes_no_harm_from_broken_files() {
     let long = "\u{fc}".repeat(MAX_TEXT);
     assert_eq!(read("csv", long.into()).expect("text").len(), MAX_TEXT);
 }
+
+#[test]
+fn stops_at_the_most_text_of_a_workbook() {
+    let long = "a".repeat(10_000_000);
+    let shared = format!("<sst><si><t>{long}</t></si></sst>");
+    let cells = r#"<c t="s"><v>0</v></c>"#.repeat(200_000);
+    let file = archive(&[
+        ("xl/sharedStrings.xml", &shared),
+        ("xl/worksheets/sheet1.xml", &format!("<w>{cells}</w>")),
+    ]);
+    assert_eq!(read("xlsx", file).expect("text").len(), MAX_TEXT);
+}
