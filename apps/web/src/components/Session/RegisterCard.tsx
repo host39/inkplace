@@ -4,6 +4,7 @@ import { Field } from "@web/components/Form/Field";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { Notice } from "@web/components/Notice/Notice";
 import { AuthCard } from "@web/components/Session/AuthCard";
+import { ChangeServer } from "@web/components/Session/ChangeServer";
 import { useAction } from "@web/hooks/useAction";
 import { passwordProblem } from "@web/session/password";
 import { storeToken } from "@web/session/token";
@@ -102,6 +103,7 @@ export const RegisterCard: FC<RegisterCardProps> = ({ isFirst, onSignIn }) => {
           Sign In Instead
         </Button>
       )}
+      <ChangeServer />
     </AuthCard>
   );
 };

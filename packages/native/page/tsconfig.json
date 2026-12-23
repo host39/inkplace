@@ -1,0 +1,10 @@
+{
+  "extends": "../../../apps/web/tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@page/*": ["./src/*"],
+      "@web/*": ["../../../apps/web/src/*"]
+    }
+  },
+  "include": ["src", "rsbuild.config.ts", "../../../apps/web/src/env.d.ts"]
+}

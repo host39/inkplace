@@ -8,12 +8,15 @@ type ErrorViewProps = {
   children?: ReactNode;
   /** Absent when another try cannot help. */
   onRetry?: () => void;
+  /** Another way out, below the first. */
+  action?: ReactNode;
 };
 
 export const ErrorView: FC<ErrorViewProps> = ({
   title = "Something Went Wrong",
   children = "An unexpected error occurred.",
   onRetry,
+  action,
 }) => (
   <CenteredPage>
     <img src={genericErrorIllustration} alt="" className="mx-auto mb-6 h-48 w-auto" />
@@ -24,5 +27,6 @@ export const ErrorView: FC<ErrorViewProps> = ({
         Try Again
       </Button>
     )}
+    {action && <div className="mt-3">{action}</div>}
   </CenteredPage>
 );

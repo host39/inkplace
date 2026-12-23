@@ -19,7 +19,7 @@ One place to find, open and edit your documents, spreadsheets and presentations,
 - **Encrypt your own files** so that only you can read them, and still edit them in the browser.
 - **Bring your editor**: any document server that speaks WOPI. Tested with Euro-Office.
 
-The web app runs in any current browser, on phones too. Everything it does is also in the [API](./docs/openapi.md).
+The web app runs in any current browser, on phones too. There are apps for [Linux](./apps/dap/README.md) and [Android](./apps/apk/README.md), which also accept a self-signed certificate once you trust it. Everything it does is also in the [API](./docs/openapi.md).
 
 Started from [Rust Initialization](https://github.com/atb00ker/template-rust-init).
 
@@ -79,9 +79,11 @@ make dev-web        # web only on :4000
 | `make check` | Format, lint, type-check, run unit tests, and check dependency boundaries |
 | `make audit` | Dependency advisories, licenses, and sources by `deny.toml`, plus `pnpm audit --prod` (needs [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and the network; the Security workflow runs the same) |
 | `make build` | Release binaries + production web bundle |
+| `make desktop` / `make apk` | Package the [Linux](./apps/dap/README.md#build) or the [Android](./apps/apk/README.md#build) app |
+| `make native-check` | Format check, Clippy and tests of both apps (needs WebKitGTK) |
 | `make clean` | Wipe build output, dependencies, and the database volume |
 
-Use `make help` to list targets available in this checkout, including optional native builds when present. The individual app READMEs cover their build prerequisites.
+Use `make help` to list targets available in this checkout.
 
 After `make update` or `make update-latest`, run `make check` to catch breaking changes. Updates follow the seven-day cooldown in [dependency updates](./docs/dependency-updates.md); pnpm enforces it, Cargo does not.
 
@@ -95,6 +97,9 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 | --- | --- | --- |
 | `apps/api` | `inkspace-api` | axum HTTP server, composition root, OpenAPI routes, WOPI endpoints, `migrate` and `setup` commands |
 | `apps/web` | `@inkspace/web` | Rsbuild and React Router SPA |
+| `apps/dap` | `inkspace-dap` | Linux app |
+| `apps/apk` | `inkspace-apk` | Android app |
+| `packages/native` | `inkspace-native` + `@inkspace/native` | What both apps share: the window, the choice of the server, trusted certificates |
 | `packages/core` | `inkspace-core` | Domain entities, services, ports, shared errors and types |
 | `packages/cloud` | `inkspace-cloud` | Nextcloud and OxiCloud accounts as sources |
 | `packages/text` | `inkspace-text` | The text of documents, for the search |
@@ -128,6 +133,7 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **Editor and clients**: [docs/adr/007-editor-and-clients.md](./docs/adr/007-editor-and-clients.md)
 - **End-to-end encryption**: [docs/adr/009-end-to-end-encryption.md](./docs/adr/009-end-to-end-encryption.md)
 - **Browser editor for encrypted documents**: [docs/adr/010-browser-editor.md](./docs/adr/010-browser-editor.md)
+- **Linux and Android apps**: [docs/adr/012-linux-and-android-apps.md](./docs/adr/012-linux-and-android-apps.md)
 - **Environment variables**: [docs/env.md](./docs/env.md)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS

@@ -1,9 +1,14 @@
 packages:
+  - apps/apk
+  - apps/dap
   - apps/web
   - packages/contracts
+  - packages/native
 
 catalog:
   "@biomejs/biome": 2.6.11
+  "@tauri-apps/api": ^2.13.0
+  "@tauri-apps/cli": ^2.13.1
   "@tsconfig/node22": ^22.0.8
   "@types/node": ^26.6.12
   markdownlint-cli: 0.50.1

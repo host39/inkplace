@@ -1,6 +1,6 @@
 import type { EntryDto } from "@inkspace/contracts";
 import { entryKey, splitName } from "@web/library/files";
-import { usePreferences } from "@web/preferences";
+import { useOpensTab } from "@web/library/useOpenFile";
 import { editorPath, folderPath } from "@web/routes/path";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
@@ -13,9 +13,8 @@ type EntryLinkProps = {
 
 /** The name of a file or folder, which opens it. The icon next to it shows the type. */
 export const EntryLink: FC<EntryLinkProps> = ({ entry, className = "", onOpen }) => {
-  const { openIn } = usePreferences();
+  const opensTab = useOpensTab() && !entry.isFolder;
   const label = entry.isFolder ? entry.name : splitName(entry.name).stem;
-  const opensTab = !entry.isFolder && openIn === "new-tab";
   if (!entry.isReachable) {
     return (
       <span title={entry.name} className={`truncate font-medium text-muted ${className}`}>

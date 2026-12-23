@@ -1,0 +1,34 @@
+[package]
+name = "inkspace-apk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Inkspace for Android"
+workspace = "../../packages/native"
+
+# Android loads the app as a library.
+[lib]
+name = "inkspace_apk"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Opens the debugging port of the WebView in a release build, which the emulator test drives.
+devtools = ["tauri/devtools"]
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[dependencies]
+inkspace-native = { workspace = true }
+serde_json = { workspace = true }
+tauri = { workspace = true }
+# Tauri packages the Kotlin part of a plugin, and reads its permissions, only for direct
+# dependencies of the app. The shell starts them.
+tauri-plugin-dialog = { workspace = true }
+tauri-plugin-fs = { workspace = true }
+tauri-plugin-opener = { workspace = true }
+
+[lints]
+workspace = true

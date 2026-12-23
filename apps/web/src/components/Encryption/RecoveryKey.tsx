@@ -1,4 +1,6 @@
 import Button from "@web/components/Button/Button";
+import { Notice } from "@web/components/Notice/Notice";
+import { useAction } from "@web/hooks/useAction";
 import { saveOnDevice } from "@web/library/download";
 import { type FC, useState } from "react";
 
@@ -11,6 +13,7 @@ type RecoveryKeyProps = {
 /** Shows a recovery key the only time it can be seen. */
 export const RecoveryKey: FC<RecoveryKeyProps> = ({ value, isSaved, onSaved }) => {
   const [isCopied, setIsCopied] = useState(false);
+  const { error, run } = useAction();
   return (
     <div className="flex flex-col gap-4">
       <p>
@@ -30,15 +33,18 @@ export const RecoveryKey: FC<RecoveryKeyProps> = ({ value, isSaved, onSaved }) =
         <Button
           variant="secondary"
           onClick={() =>
-            saveOnDevice(
-              new Blob([`Inkspace Recovery Key\n\n${value}\n`]),
-              "Inkspace Recovery Key.txt"
+            run(() =>
+              saveOnDevice(
+                new Blob([`Inkspace Recovery Key\n\n${value}\n`]),
+                "Inkspace Recovery Key.txt"
+              )
             )
           }
         >
           Download
         </Button>
       </div>
+      {error && <Notice tone="error">{error}</Notice>}
       <label className="flex items-center gap-2.5">
         <input
           type="checkbox"

@@ -1,0 +1,7 @@
+[env]
+# wry generates the WebViewClient and puts this into it. The answer is in `Certificates.kt`.
+WRY_RUSTWEBVIEWCLIENT_CLASS_EXTENSION = """
+    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: android.net.http.SslError) {
+        Certificates.decide(handler, error)
+    }
+"""

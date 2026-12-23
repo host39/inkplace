@@ -1,0 +1,80 @@
+[package]
+name = "inkspace-native"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "What the Linux and the Android app share: the window around the web app of a server, and the certificates a person trusts"
+
+# The apps have a workspace of their own (`packages/native/README.md`), because they need WebKitGTK
+# or the Android NDK and the server does not. One lock file keeps Tauri in step across them.
+[workspace]
+resolver = "3"
+members = [".", "../../apps/dap", "../../apps/apk"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+license = "PolyForm-Noncommercial-1.0.0"
+
+[workspace.dependencies]
+inkspace-native = { path = "." }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+# `dynamic-acl` lets the web app of the connected server, and no other page, call the app.
+tauri = { version = "2.13.0", features = ["dynamic-acl"] }
+tauri-build = "2.8.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-fs = "2.8.0"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+allow_attributes = "deny"
+cognitive_complexity = "warn"
+dbg_macro = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+todo = "warn"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+[dependencies]
+base64 = "0.23.1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.11.0"
+tauri = { workspace = true }
+tauri-plugin-dialog = { workspace = true }
+tauri-plugin-fs = { workspace = true }
+tauri-plugin-opener = { workspace = true }
+thiserror = "2.0.17"
+# Reads a certificate to show who issued it and when it ends.
+x509-parser = "0.18.1"
+
+# WebKitGTK, which Tauri links too: the certificates it accepts for a host.
+[target.'cfg(target_os = "linux")'.dependencies]
+gio = "0.22.11"
+webkit2gtk = { version = "3.1.0", features = ["v2_8"] }
+
+[dev-dependencies]
+rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs", "pem"] }
+tempfile = "3.23.0"
+
+[lints]
+workspace = true
