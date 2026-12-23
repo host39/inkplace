@@ -9,6 +9,7 @@ import { type PasswordKeys, signIn, signOut } from "@web/api/routes/accounts";
 import {
   changeVault,
   createVault,
+  deleteVault,
   fetchEncryption,
   fetchNextEpoch,
   fetchRetiredKeys,
@@ -160,7 +161,7 @@ export async function checkVault(): Promise<void> {
       writeMemory(mine.username, { epoch: header.epoch, settled: memory.settled });
     } else if (lock === "off") {
       const end = retired.find(({ kid }) => kid === mine.key?.kid);
-      const epoch = Math.max(memory.epoch, end?.epoch ?? 0) + 1;
+      const epoch = Math.max(memory.epoch, (end?.epoch ?? 0) + 1);
       writeMemory(mine.username, { epoch, isOff: true });
     }
     if (lock !== "open") {
@@ -302,9 +303,24 @@ export async function startVault(
 
 /** Changes how the vault opens. */
 export async function updateVault(write: (key: VaultKey, header: string) => string): Promise<void> {
+  const { username } = currentAccount();
   const header = JSON.stringify(await fetchVault());
-  const body = attempt(() => write(requireKey(), header));
-  await changeVault(JSON.parse(body));
+  const body = JSON.parse(attempt(() => write(requireKey(), header)));
+  await changeVault(body);
+  // A server that keeps the earlier vault after this answer is not believed.
+  const memory = readMemory(username);
+  writeMemory(username, { ...memory, epoch: Math.max(memory.epoch, body.epoch + 1) });
+  await checkEverywhere();
+}
+
+/** Deletes the vault, once no file needs it. */
+export async function endVault(): Promise<void> {
+  const { username } = currentAccount();
+  const header = JSON.stringify(await fetchVault());
+  const body = JSON.parse(attempt(() => requireKey().disable(header)));
+  await deleteVault(body);
+  const { epoch } = readMemory(username);
+  writeMemory(username, { epoch: Math.max(epoch, body.epoch + 1), isOff: true });
   await checkEverywhere();
 }
 

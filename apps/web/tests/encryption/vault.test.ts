@@ -7,6 +7,7 @@ import {
   checkVault,
   connectVault,
   disconnectVault,
+  endVault,
   getVault,
   settleDoubt,
   startVault,
@@ -23,6 +24,8 @@ const SESSION = { token: "fresh", password: { opens: EXPORT_KEY, stays: EXPORT_K
 let header: Header | undefined;
 let retired: object[];
 let keepsVaults: boolean;
+/** It says that it changed the vault, and did not. */
+let ignoresChanges: boolean;
 let recoveryKey: string;
 
 function serve(url: URL, { method = "GET", body }: RequestInit): Response {
@@ -44,6 +47,9 @@ function serve(url: URL, { method = "GET", body }: RequestInit): Response {
       return new Response(null, { status: 204 });
     }
     case "PATCH /vault": {
+      if (ignoresChanges) {
+        return new Response(null, { status: 204 });
+      }
       const current = header as Header;
       const { epoch: _, proof: _proof, replace, seal } = sent;
       const slots = current.slots.map((slot) => {
@@ -67,6 +73,7 @@ beforeEach(async () => {
   header = undefined;
   retired = [];
   keepsVaults = true;
+  ignoresChanges = false;
   recoveryKey = newRecoveryKey();
   const stored = new Map<string, string>();
   rstest.stubGlobal("localStorage", {
@@ -143,4 +150,26 @@ test("a vault from before encryption was turned off does not come back", async (
   expect(getVault().lock).toBe("off");
   await startVault(SESSION, recoveryKey);
   expect(getVault().lock).toBe("open");
+});
+
+test("a server that says that the vault changed cannot keep the earlier one", async () => {
+  await startVault(SESSION, recoveryKey);
+  ignoresChanges = true;
+  await updateVault((key, text) => key.setPassword(text, EXPORT_KEY));
+  expect(getVault().lock).toBe("doubtful");
+  await connectVault("id-1", "Jane");
+  expect(getVault().lock).toBe("doubtful");
+  await expect(unlock("recovery_key", recoveryKey)).rejects.toThrow();
+});
+
+test("a vault that this browser deleted does not come back", async () => {
+  await startVault(SESSION, recoveryKey);
+  // The server of this test answers without deleting anything.
+  await endVault();
+  expect(getVault().lock).toBe("doubtful");
+  await connectVault("id-1", "Jane");
+  await expect(unlock("recovery_key", recoveryKey)).rejects.toThrow();
+  header = undefined;
+  await checkVault();
+  expect(getVault().lock).toBe("off");
 });
