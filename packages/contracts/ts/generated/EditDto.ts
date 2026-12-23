@@ -15,6 +15,10 @@ place: PlaceDto,
  */
 isOpen: boolean, 
 /**
+ * When the file last got changes from the editor, in RFC 3339.
+ */
+savedAt?: string, 
+/**
  * Changes that have not reached the file.
  */
 unsaved?: UnsavedDto, 

@@ -7,15 +7,16 @@ use sha2::{Digest, Sha256};
 use tokio::sync::OwnedMutexGuard;
 use uuid::Uuid;
 
-use crate::domains::connections::ConnectionService;
 use crate::domains::editing::entities::{
     Access, Edit, EditGrant, Unsaved, UnsavedReason, ViewReason,
 };
-use crate::domains::editing::repositories::{EditRepository, Editor, EditorAction, SpoolStore};
+use crate::domains::editing::repositories::{
+    EditRepository, Editor, EditorAction, EditorInfo, SpoolStore,
+};
 use crate::domains::library::error::LOCKED;
 use crate::domains::library::{
-    DocumentKind, DocumentPath, Entry, Locking, Source, SourceCatalog, SourceId, SourceKind,
-    extension,
+    DocumentKind, DocumentPath, Entry, Locking, Opened, OpenedRepository, Source, SourceCatalog,
+    SourceId, SourceKind, extension,
 };
 use crate::ports::accounts::{Accounts, Caller};
 use crate::ports::encryption::Encryption;
@@ -63,7 +64,7 @@ pub struct EditService {
     pub(super) catalog: Arc<SourceCatalog>,
     pub(super) spool: Arc<dyn SpoolStore>,
     pub(super) accounts: Arc<dyn Accounts>,
-    connections: Arc<ConnectionService>,
+    opened: Arc<dyn OpenedRepository>,
     encryption: Arc<dyn Encryption>,
     editor: Option<Arc<dyn Editor>>,
     /// Requests about one document wait for each other.
@@ -75,7 +76,7 @@ impl EditService {
     pub fn new(
         repository: Arc<dyn EditRepository>,
         catalog: Arc<SourceCatalog>,
-        connections: Arc<ConnectionService>,
+        opened: Arc<dyn OpenedRepository>,
         accounts: Arc<dyn Accounts>,
         encryption: Arc<dyn Encryption>,
         spool: Arc<dyn SpoolStore>,
@@ -86,11 +87,19 @@ impl EditService {
             catalog,
             spool,
             accounts,
-            connections,
+            opened,
             encryption,
             editor,
             turns: KeyedLocks::default(),
             opening: KeyedLocks::default(),
+        }
+    }
+
+    /// The document server and the types of files it opens. `None` when no editor is set up.
+    pub async fn editor(&self) -> Option<DomainResult<EditorInfo>> {
+        match &self.editor {
+            Some(editor) => Some(editor.check().await),
+            None => None,
         }
     }
 
@@ -150,6 +159,12 @@ impl EditService {
             expires_at,
         };
         self.repository.insert_grant(&hash(&token), &grant).await?;
+        let opened = Opened {
+            source: source_id.clone(),
+            path: path.clone(),
+            at: SystemTime::now(),
+        };
+        self.opened.record(caller.user_id, &opened).await?;
         Ok(OpenEdit {
             edit,
             url: url.ok_or_else(not_supported)?,
@@ -281,10 +296,14 @@ impl EditService {
                 ));
             }
         }
-        self.connections.disconnect(caller, connection).await
+        self.catalog
+            .connections()
+            .disconnect(caller, connection)
+            .await?;
+        self.opened.forget(caller.user_id, &source, None).await
     }
 
-    /// Makes sure that no editor window still works on a file of this person.
+    /// Makes sure that no editor window still works on a file of this person that is about to go.
     pub async fn settle(
         &self,
         caller: &Caller,
@@ -301,7 +320,7 @@ impl EditService {
                 "DOCUMENT_IN_USE",
             ));
         }
-        Ok(())
+        self.opened.forget(caller.user_id, source, Some(path)).await
     }
 
     /// Closes the edit unless a window or changes that wait still need it.

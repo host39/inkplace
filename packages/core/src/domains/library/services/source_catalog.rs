@@ -17,6 +17,10 @@ impl SourceCatalog {
         Self { local, connections }
     }
 
+    pub fn connections(&self) -> &ConnectionService {
+        &self.connections
+    }
+
     /// Files on the service first, then folders of the server, then connected accounts.
     pub async fn all(&self, caller: &Caller) -> DomainResult<Vec<Arc<dyn Source>>> {
         let mut sources = vec![self.local.my_files(caller)];

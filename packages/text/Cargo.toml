@@ -1,0 +1,19 @@
+[package]
+name = "inkspace-text"
+description = "Reads the text out of office files, for the search."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait = { workspace = true }
+inkspace-core = { workspace = true }
+roxmltree = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["rt"] }
+zip = { workspace = true }
+
+[lints]
+workspace = true

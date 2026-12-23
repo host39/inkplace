@@ -7,11 +7,13 @@ pub mod repositories;
 pub mod services;
 
 pub use crate::domains::library::entities::{
-    DocumentKind, DocumentPath, Entry, STAGING_PREFIX, SourceId, SourceInfo, SourceKind, extension,
+    DocumentKind, DocumentPath, Entry, Opened, STAGING_PREFIX, SourceId, SourceInfo, SourceKind,
+    extension,
 };
 pub use crate::domains::library::repositories::{
-    ByteStream, DocumentFilter, LocalFiles, Locking, OpenFile, Replace, Source,
+    ByteStream, DocumentFilter, LocalFiles, Locking, OpenFile, OpenedRepository, Replace, Source,
 };
 pub use crate::domains::library::services::{
-    Found, LibraryService, Listing, SourceCatalog, SourceStatus, check_document,
+    Counts, Found, LibraryService, Listing, SourceCatalog, SourceCheck, SourceMonitor,
+    SourceStatus, check_document,
 };

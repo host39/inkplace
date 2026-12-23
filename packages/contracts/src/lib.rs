@@ -7,6 +7,7 @@
 //! JSON fields are camelCase on the wire. This crate must not depend on core, database, or
 //! HTTP framework crates.
 
+pub mod assistant;
 pub mod connections;
 pub mod edits;
 pub mod encryption;
@@ -14,7 +15,9 @@ pub mod envelopes;
 pub mod error;
 pub mod health;
 pub mod library;
+pub mod server;
 
+pub use crate::assistant::{AnswerDto, AssistantDto, AssistantRequest, SmartFilterDto};
 pub use crate::connections::{
     CloudServerDto, ConnectRequest, ConnectionDto, FinishSignInRequest, PollSignInRequest,
     SignInMethodDto, SignInResult, StartSignInRequest, StartedSignInDto,
@@ -30,6 +33,7 @@ pub use crate::envelopes::{DetailsResponse, ListResponse};
 pub use crate::error::ErrorResponse;
 pub use crate::health::{HealthResponse, ReadyResponse};
 pub use crate::library::{
-    DocumentKindDto, DocumentsDto, EntryDto, ResolveLinkRequest, SourceDto, SourceKindDto,
-    SourceStatusDto,
+    CountsDto, DocumentKindDto, DocumentsDto, EntryDto, ResolveLinkRequest, SearchHitDto,
+    SearchResultsDto, SnippetDto, SourceCheckDto, SourceDto, SourceKindDto, SourceStatusDto,
 };
+pub use crate::server::{CertificateDto, EditorStatusDto};

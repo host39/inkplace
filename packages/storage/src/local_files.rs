@@ -41,6 +41,8 @@ impl LocalFiles for LocalStore {
             id: SourceId::my_files(),
             name: "My files".to_owned(),
             kind: SourceKind::MyFiles,
+            account: None,
+            address: None,
             is_writable: true,
         };
         let root = self.people.join(caller.user_id.to_string());
@@ -56,6 +58,9 @@ impl LocalFiles for LocalStore {
                     id: folder.id.clone(),
                     name: folder.name.clone(),
                     kind: SourceKind::Folder,
+                    account: None,
+                    // Where things are on the server concerns those who run it.
+                    address: caller.is_admin.then(|| folder.path.display().to_string()),
                     is_writable: folder.is_writable,
                 };
                 Arc::new(FolderSource::new(

@@ -11,7 +11,11 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::middleware::from_fn;
-use inkspace_core::{ConnectionService, EditService, EncryptedFileService, LibraryService};
+use inkspace_contracts::CertificateDto;
+use inkspace_core::{
+    AssistantService, ConnectionService, EditService, EncryptedFileService, LibraryService,
+    SearchService, SourceMonitor,
+};
 use inkspace_database::DbPool;
 use inkspace_editor::WopiEditor;
 use inkspace_middleware::{
@@ -28,6 +32,11 @@ pub struct AppDependencies {
     pub db: DbPool,
     pub auth: RsAuth,
     pub library: Arc<LibraryService>,
+    pub monitor: Arc<SourceMonitor>,
+    pub search: Arc<SearchService>,
+    /// `None` without `AI_URL`. Then nothing is sent to a language model.
+    pub assistant: Option<Arc<AssistantService>>,
+    pub certificates: Vec<CertificateDto>,
     pub connections: Arc<ConnectionService>,
     pub edits: Arc<EditService>,
     pub encrypted: Arc<EncryptedFileService>,
@@ -50,6 +59,10 @@ pub fn create_apps(dependencies: AppDependencies) -> Apps {
         db,
         auth,
         library,
+        monitor,
+        search,
+        assistant,
+        certificates,
         connections,
         edits,
         encrypted,
@@ -85,6 +98,10 @@ pub fn create_apps(dependencies: AppDependencies) -> Apps {
         config: Arc::new(config),
         db,
         library,
+        monitor,
+        search,
+        assistant,
+        certificates: certificates.into(),
         connections,
         edits,
         encrypted,

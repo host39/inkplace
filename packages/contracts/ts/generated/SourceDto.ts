@@ -6,6 +6,14 @@ import type { SourceKindDto } from "./SourceKindDto";
  */
 export type SourceDto = { id: string, name: string, kind: SourceKindDto, 
 /**
+ * Whose account it is on another server.
+ */
+account?: string, 
+/**
+ * Where it is: the address of a server, or a folder for administrators.
+ */
+address?: string, 
+/**
  * `false` when nothing in the source can be changed through Inkspace.
  */
 isWritable: boolean, };

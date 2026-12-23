@@ -15,20 +15,21 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::domains::connections::{
-    CloudGateway, CloudServer, Connection, ConnectionRepository, Credential, CredentialSource,
-    RemoteAccount, StartedGrant, TokenGrant,
+    CloudGateway, CloudServer, Connection, ConnectionRepository, ConnectionService, Credential,
+    CredentialSource, RemoteAccount, StartedGrant, TokenGrant,
 };
 use crate::domains::editing::{
-    Edit, EditGrant, EditRepository, Editor, EditorAction, SpoolStore, Spooled,
+    Edit, EditGrant, EditRepository, Editor, EditorAction, EditorInfo, SpoolStore, Spooled,
 };
 use crate::domains::encrypted::{EncryptedFile, EncryptedFileRepository};
 use crate::domains::library::error::{
     changed, exists, locked, missing, sign_in_expired, unavailable,
 };
 use crate::domains::library::{
-    ByteStream, DocumentFilter, DocumentPath, Entry, LocalFiles, Locking, OpenFile, Replace,
-    Source, SourceId, SourceInfo, SourceKind,
+    ByteStream, DocumentFilter, DocumentPath, Entry, LibraryService, LocalFiles, Locking, OpenFile,
+    Opened, OpenedRepository, Replace, Source, SourceCatalog, SourceId, SourceInfo, SourceKind,
 };
+use crate::domains::search::TextReader;
 use crate::ports::accounts::{Account, Accounts, Caller};
 use crate::ports::encryption::Encryption;
 use crate::ports::secret_cipher::SecretCipher;
@@ -82,6 +83,8 @@ impl Files {
                 name: id.to_string(),
                 id,
                 kind,
+                account: None,
+                address: None,
                 is_writable: true,
             },
             state: Arc::default(),
@@ -346,6 +349,42 @@ impl EditRepository for Edits {
     }
 }
 
+/// What people opened, in memory.
+#[derive(Default)]
+pub struct OpenedDocuments(Mutex<Vec<(Uuid, Opened)>>);
+
+#[async_trait]
+impl OpenedRepository for OpenedDocuments {
+    async fn list(&self, user_id: Uuid) -> DomainResult<Vec<Opened>> {
+        let known = lock(&self.0);
+        let mine = known.iter().filter(|(owner, _)| *owner == user_id);
+        let mut opened: Vec<_> = mine.map(|(_, opened)| opened.clone()).collect();
+        opened.sort_by_key(|opened| std::cmp::Reverse(opened.at));
+        Ok(opened)
+    }
+
+    async fn record(&self, user_id: Uuid, opened: &Opened) -> DomainResult<()> {
+        self.forget(user_id, &opened.source, Some(&opened.path))
+            .await?;
+        lock(&self.0).push((user_id, opened.clone()));
+        Ok(())
+    }
+
+    async fn forget(
+        &self,
+        user_id: Uuid,
+        source: &SourceId,
+        path: Option<&DocumentPath>,
+    ) -> DomainResult<()> {
+        lock(&self.0).retain(|(owner, opened)| {
+            *owner != user_id
+                || opened.source != *source
+                || path.is_some_and(|path| opened.path != *path)
+        });
+        Ok(())
+    }
+}
+
 /// Accounts that turned encryption on, with the id of their key.
 #[derive(Default)]
 pub struct FakeEncryption(Mutex<BTreeMap<Uuid, String>>);
@@ -522,6 +561,46 @@ impl Editor for FakeEditor {
             view: page("view"),
         })
     }
+
+    async fn check(&self) -> DomainResult<EditorInfo> {
+        Ok(EditorInfo {
+            address: "https://editor.example".to_owned(),
+            editable: vec!["docx".to_owned()],
+            viewable: vec!["doc".to_owned()],
+        })
+    }
+}
+
+/// Takes the content of every file for its text.
+pub struct PlainText;
+
+#[async_trait]
+impl TextReader for PlainText {
+    async fn text(&self, _name: &str, content: Vec<u8>) -> DomainResult<String> {
+        Ok(String::from_utf8_lossy(&content).into_owned())
+    }
+}
+
+/// My files, and a library that has nothing else.
+pub fn library() -> (Files, Arc<LibraryService>) {
+    let mine = Files::new(SourceId::my_files(), SourceKind::MyFiles);
+    let connections = Arc::new(ConnectionService::new(
+        Vec::new(),
+        Arc::new(Connections::default()),
+        Arc::new(FakeCloud::default()),
+        Arc::new(ClearCipher),
+    ));
+    let local = FakeLocalFiles {
+        mine: mine.clone(),
+        folders: Vec::new(),
+    };
+    let library = LibraryService::new(
+        Arc::new(SourceCatalog::new(Arc::new(local), connections.clone())),
+        connections,
+        Arc::new(FakeEncryption::default()),
+        Arc::new(OpenedDocuments::default()),
+    );
+    (mine, Arc::new(library))
 }
 
 /// The accounts of the service.

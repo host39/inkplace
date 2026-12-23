@@ -51,6 +51,9 @@ pub struct EditDto {
     pub place: PlaceDto,
     /// Whether the editor can still save it.
     pub is_open: bool,
+    /// When the file last got changes from the editor, in RFC 3339.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved_at: Option<String>,
     /// Changes that have not reached the file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unsaved: Option<UnsavedDto>,

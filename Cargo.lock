@@ -1449,6 +1449,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "inkspace-assistant",
  "inkspace-cloud",
  "inkspace-contracts",
  "inkspace-core",
@@ -1458,6 +1459,7 @@ dependencies = [
  "inkspace-middleware",
  "inkspace-security",
  "inkspace-storage",
+ "inkspace-text",
  "jiff",
  "percent-encoding",
  "rsauth",
@@ -1475,6 +1477,23 @@ dependencies = [
  "utoipa-axum",
  "utoipa-swagger-ui",
  "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "inkspace-assistant"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "futures-util",
+ "inkspace-core",
+ "inkspace-security",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "url",
  "wiremock",
 ]
 
@@ -1602,10 +1621,12 @@ dependencies = [
  "reqwest",
  "rustls",
  "rustls-native-certs",
+ "sha2 0.11.3",
  "thiserror",
  "tokio",
  "tokio-rustls",
  "tracing",
+ "x509-parser",
 ]
 
 [[package]]
@@ -1623,6 +1644,18 @@ dependencies = [
  "tokio-util",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "inkspace-text"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "inkspace-core",
+ "roxmltree",
+ "thiserror",
+ "tokio",
+ "zip",
 ]
 
 [[package]]

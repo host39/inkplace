@@ -21,6 +21,7 @@ futures-util = { workspace = true }
 getrandom = { workspace = true }
 hyper = { workspace = true, features = ["http1", "server"] }
 hyper-util = { workspace = true, features = ["http1", "service", "tokio"] }
+inkspace-assistant = { workspace = true }
 inkspace-cloud = { workspace = true }
 inkspace-contracts = { workspace = true }
 inkspace-core = { workspace = true }
@@ -30,7 +31,8 @@ inkspace-logger = { workspace = true }
 inkspace-middleware = { workspace = true }
 inkspace-security = { workspace = true }
 inkspace-storage = { workspace = true }
-jiff = { workspace = true }
+inkspace-text = { workspace = true }
+jiff = { workspace = true, features = ["serde"] }
 percent-encoding = { workspace = true }
 rsauth = { workspace = true, features = ["axum", "opaque", "password", "postgres"] }
 serde = { workspace = true }

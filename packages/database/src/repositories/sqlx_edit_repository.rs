@@ -28,6 +28,7 @@ struct EditRow {
     source_lock_expires_at: Option<f64>,
     editor_lock_expires_at: Option<f64>,
     unsaved_since: Option<f64>,
+    saved_at: Option<f64>,
     version: i64,
     base_size: Option<i64>,
     unsaved_size: Option<i64>,
@@ -59,6 +60,7 @@ macro_rules! select {
             "extract(epoch FROM editor_lock_expires_at)::double precision ",
             "AS editor_lock_expires_at, ",
             "extract(epoch FROM unsaved_since)::double precision AS unsaved_since, ",
+            "extract(epoch FROM saved_at)::double precision AS saved_at, ",
             "version, base_size, unsaved_size, id, owner_id, user_id, unsaved_id, source, path, ",
             "seen_revision, base_revision, base_sha256, source_lock, editor_lock, ",
             "unsaved_sha256, unsaved_reason, saved_as_source, saved_as_path FROM edits ",
@@ -134,6 +136,7 @@ impl TryFrom<EditRow> for Edit {
                 }),
             unsaved,
             saved_as,
+            saved_at: row.saved_at.map(time),
             touched_at: time(row.touched_at),
             closed_at: row.closed_at.map(time),
         })
@@ -210,10 +213,10 @@ impl EditRepository for SqlxEditRepository {
              editor_lock_expires_at, unsaved_since, version, base_size, unsaved_size, id, \
              owner_id, user_id, unsaved_id, source, path, seen_revision, base_revision, \
              base_sha256, source_lock, editor_lock, unsaved_sha256, unsaved_reason, \
-             saved_as_source, saved_as_path) \
+             saved_as_source, saved_as_path, saved_at) \
              VALUES (to_timestamp($1), to_timestamp($2), to_timestamp($3), to_timestamp($4), \
              to_timestamp($5), $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, \
-             $20, $21, $22, $23) \
+             $20, $21, $22, $23, to_timestamp($24)) \
              ON CONFLICT (id) DO UPDATE SET touched_at = excluded.touched_at, \
              closed_at = excluded.closed_at, \
              source_lock_expires_at = excluded.source_lock_expires_at, \
@@ -226,7 +229,8 @@ impl EditRepository for SqlxEditRepository {
              base_sha256 = excluded.base_sha256, source_lock = excluded.source_lock, \
              editor_lock = excluded.editor_lock, unsaved_sha256 = excluded.unsaved_sha256, \
              unsaved_reason = excluded.unsaved_reason, \
-             saved_as_source = excluded.saved_as_source, saved_as_path = excluded.saved_as_path",
+             saved_as_source = excluded.saved_as_source, saved_as_path = excluded.saved_as_path, \
+             saved_at = excluded.saved_at",
         )
         .bind(seconds(edit.touched_at))
         .bind(edit.closed_at.map(seconds))
@@ -251,6 +255,7 @@ impl EditRepository for SqlxEditRepository {
         .bind(unsaved.map(|unsaved| reason_name(unsaved.reason)))
         .bind(saved_as.map(|(source, _)| source.as_str()))
         .bind(saved_as.map(|(_, path)| path.as_str()))
+        .bind(edit.saved_at.map(seconds))
         .execute(&self.pool)
         .await
         .map_err(|error| failed("save", error))?;
@@ -333,6 +338,7 @@ mod tests {
             editor_lock: None,
             unsaved: None,
             saved_as: None,
+            saved_at: None,
             touched_at: at(1_800_000_000),
             closed_at: None,
         })
@@ -361,6 +367,7 @@ mod tests {
             expires_at: at(1_800_000_002),
         });
         edit.saved_as = Some((SourceId::my_files(), DocumentPath::parse("copy.docx")?));
+        edit.saved_at = Some(at(1_800_000_004));
         for (reason, _) in REASONS {
             edit.unsaved = Some(Unsaved {
                 content: Spooled {

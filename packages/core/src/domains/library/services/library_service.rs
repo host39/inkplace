@@ -1,16 +1,17 @@
 use std::cmp::Reverse;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use futures_util::future::join_all;
+use futures_util::{StreamExt, stream};
 
 use crate::domains::connections::ConnectionService;
 use crate::domains::library::entities::{
-    DocumentKind, DocumentPath, Entry, SourceId, SourceInfo, SourceKind,
+    DocumentKind, DocumentPath, Entry, Opened, SourceId, SourceInfo, SourceKind,
 };
 use crate::domains::library::error::{read_only, unavailable};
 use crate::domains::library::repositories::{
-    ByteStream, DocumentFilter, OpenFile, Replace, Source,
+    ByteStream, DocumentFilter, OpenFile, OpenedRepository, Replace, Source,
 };
 use crate::domains::library::services::SourceCatalog;
 use crate::ports::accounts::Caller;
@@ -18,13 +19,49 @@ use crate::ports::encryption::Encryption;
 use crate::shared::errors::{DomainError, DomainResult};
 
 /// How long the combined list waits for one source.
-const PATIENCE: Duration = Duration::from_secs(10);
+pub(super) const PATIENCE: Duration = Duration::from_secs(10);
+/// How many documents a person opened are looked up when they are not among the newest of a source.
+const MAX_LOOKUPS: usize = 40;
+const LOOKUPS_AT_ONCE: usize = 8;
 
 /// A document and the source it lives in.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Found {
     pub source: SourceId,
     pub entry: Entry,
+    /// When this person last opened it here.
+    pub opened_at: Option<SystemTime>,
+    /// `false` while its source does not answer. Then only its place is known.
+    pub is_reachable: bool,
+}
+
+impl Found {
+    pub(crate) fn new(source: SourceId, entry: Entry) -> Self {
+        Self {
+            source,
+            entry,
+            opened_at: None,
+            is_reachable: true,
+        }
+    }
+
+    /// What is left of a document whose source does not answer.
+    fn remembered(opened: &Opened) -> Self {
+        Self {
+            source: opened.source.clone(),
+            entry: Entry {
+                path: opened.path.clone(),
+                is_folder: false,
+                size: 0,
+                modified: None,
+                revision: String::new(),
+                can_write: false,
+                is_external: false,
+            },
+            opened_at: Some(opened.at),
+            is_reachable: false,
+        }
+    }
 }
 
 /// Whether a source contributed to a [`Listing`].
@@ -37,7 +74,7 @@ pub struct SourceStatus {
 
 #[derive(Debug)]
 pub struct Listing {
-    /// Newest first.
+    /// What the person opened last comes first, then the newest.
     pub documents: Vec<Found>,
     pub sources: Vec<SourceStatus>,
 }
@@ -47,6 +84,7 @@ pub struct LibraryService {
     catalog: Arc<SourceCatalog>,
     connections: Arc<ConnectionService>,
     encryption: Arc<dyn Encryption>,
+    opened: Arc<dyn OpenedRepository>,
 }
 
 impl LibraryService {
@@ -54,11 +92,13 @@ impl LibraryService {
         catalog: Arc<SourceCatalog>,
         connections: Arc<ConnectionService>,
         encryption: Arc<dyn Encryption>,
+        opened: Arc<dyn OpenedRepository>,
     ) -> Self {
         Self {
             catalog,
             connections,
             encryption,
+            opened,
         }
     }
 
@@ -68,7 +108,7 @@ impl LibraryService {
     }
 
     /// Documents of one source, or of all of them. A source that fails is reported and leaves the
-    /// others alone.
+    /// others alone. What the person opened there stays listed.
     pub async fn documents(
         &self,
         caller: &Caller,
@@ -79,40 +119,92 @@ impl LibraryService {
             Some(id) => vec![self.catalog.find(caller, id).await?],
             None => self.catalog.all(caller).await?,
         };
-        let searches = sources.iter().map(|source| async {
-            tokio::time::timeout(PATIENCE, source.find(filter))
-                .await
-                .unwrap_or_else(|_| Err(unavailable(&source.info().name)))
+        let opened = self.opened.list(caller.user_id).await?;
+        let searches = sources.iter().map(|source| {
+            let id = &source.info().id;
+            let opened: Vec<_> = opened
+                .iter()
+                .filter(|opened| opened.source == *id && filter.matches(opened.path.name()))
+                .collect();
+            self.look_in(caller, source.as_ref(), filter, opened)
         });
 
         let mut listing = Listing {
             documents: Vec::new(),
             sources: Vec::new(),
         };
-        for (source, found) in sources.iter().zip(join_all(searches).await) {
+        for (source, (documents, problem)) in sources.iter().zip(join_all(searches).await) {
             let info = source.info().clone();
-            let problem = match found {
-                Ok(entries) => {
-                    listing
-                        .documents
-                        .extend(entries.into_iter().map(|entry| Found {
-                            source: info.id.clone(),
-                            entry,
-                        }));
-                    None
-                }
-                Err(error) => {
-                    tracing::warn!(source = %info.id, error = %error, "library.source.failed");
-                    Some(error)
-                }
-            };
+            if let Some(error) = &problem {
+                tracing::warn!(source = %info.id, error = %error, "library.source.failed");
+            }
+            listing.documents.extend(documents);
             listing.sources.push(SourceStatus { info, problem });
         }
         listing
             .documents
-            .sort_by_key(|found| Reverse(found.entry.modified));
+            .sort_by_key(|found| Reverse((found.opened_at, found.entry.modified)));
         listing.documents.truncate(filter.limit);
         Ok(listing)
+    }
+
+    /// The matches in one source, and why there are no more. `opened` is what the person opened
+    /// there, newest first.
+    async fn look_in(
+        &self,
+        caller: &Caller,
+        source: &dyn Source,
+        filter: &DocumentFilter,
+        opened: Vec<&Opened>,
+    ) -> (Vec<Found>, Option<DomainError>) {
+        let found = tokio::time::timeout(PATIENCE, source.find(filter))
+            .await
+            .unwrap_or_else(|_| Err(unavailable(&source.info().name)));
+        let mut entries = match found {
+            Ok(entries) => entries,
+            Err(error) => {
+                let remembered = opened.into_iter().map(Found::remembered).collect();
+                return (remembered, Some(error));
+            }
+        };
+        let missing = opened
+            .iter()
+            .filter(|opened| !entries.iter().any(|entry| entry.path == opened.path))
+            .take(MAX_LOOKUPS)
+            .map(|opened| async { (opened.path.clone(), source.stat(&opened.path).await) });
+        let lookups: Vec<_> = stream::iter(missing.collect::<Vec<_>>())
+            .buffer_unordered(LOOKUPS_AT_ONCE)
+            .take_until(tokio::time::sleep(PATIENCE))
+            .collect()
+            .await;
+        for (path, entry) in lookups {
+            match entry {
+                Ok(entry) => entries.push(entry),
+                Err(DomainError::EntityNotFound { .. }) => {
+                    self.forget(caller, &source.info().id, &path).await;
+                }
+                Err(error) => tracing::warn!(error = %error, "library.lookup.failed"),
+            }
+        }
+        let documents = entries.into_iter().map(|entry| {
+            let at = opened
+                .iter()
+                .find(|opened| opened.path == entry.path)
+                .map(|opened| opened.at);
+            Found {
+                opened_at: at,
+                ..Found::new(source.info().id.clone(), entry)
+            }
+        });
+        (documents.collect(), None)
+    }
+
+    /// What people opened is a convenience, so a failure here stops nothing.
+    async fn forget(&self, caller: &Caller, source: &SourceId, path: &DocumentPath) {
+        let user_id = caller.user_id;
+        if let Err(error) = self.opened.forget(user_id, source, Some(path)).await {
+            tracing::warn!(error = %error, "library.opened.forget-failed");
+        }
     }
 
     /// The folders and documents in a folder: folders first, then by name.
@@ -157,9 +249,16 @@ impl LibraryService {
         if source.info().kind == SourceKind::MyFiles {
             self.encryption.admit(caller.user_id, None).await?;
         }
-        source
+        let entry = source
             .write(path, content, size, Replace::Never, None)
-            .await
+            .await?;
+        let opened = Opened {
+            source: source.info().id.clone(),
+            path: entry.path.clone(),
+            at: SystemTime::now(),
+        };
+        self.opened.record(caller.user_id, &opened).await?;
+        Ok(entry)
     }
 
     /// Deletes a document that is kept on the service. Other sources have their own bins, so files
@@ -178,7 +277,9 @@ impl LibraryService {
                 source.info().name
             )));
         }
-        source.delete(path).await
+        source.delete(path).await?;
+        self.forget(caller, &source.info().id, path).await;
+        Ok(())
     }
 
     /// The document a pasted link points to.
@@ -205,10 +306,7 @@ impl LibraryService {
             match locate(source.as_ref(), link).await {
                 Ok(Some(entry)) => {
                     check_document(&entry.path)?;
-                    return Ok(Found {
-                        source: source.info().id.clone(),
-                        entry,
-                    });
+                    return Ok(Found::new(source.info().id.clone(), entry));
                 }
                 Ok(None) => {}
                 Err(error) => problem = Some(error),

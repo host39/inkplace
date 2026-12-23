@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use inkspace_assistant::ChatModelConfig;
 use inkspace_core::{Environment, LogLevel};
 use inkspace_database::{DbConfig, Env, EnvError, EnvParser};
 use inkspace_editor::WopiEditorConfig;
@@ -36,6 +37,8 @@ pub struct AppConfig {
     pub editor: Option<EditorConfig>,
     /// `None` without `BROWSER_EDITOR_DIR`. Then encrypted documents can only be downloaded.
     pub browser_editor: Option<BrowserEditorConfig>,
+    /// `None` without `AI_URL`. Then no text of a document leaves the service for a model.
+    pub assistant: Option<ChatModelConfig>,
     pub db: DbConfig,
 }
 
@@ -92,6 +95,7 @@ impl AppConfig {
         let max_file_mb = parser.parse_or::<u32>("MAX_FILE_MB", 100);
         let editor = editor(&mut parser);
         let browser_editor = browser_editor(&mut parser);
+        let assistant = assistant(&mut parser);
 
         if port == 0 {
             parser.reject("PORT");
@@ -127,6 +131,7 @@ impl AppConfig {
             max_file_size: u64::from(max_file_mb) * 1024 * 1024,
             editor,
             browser_editor,
+            assistant,
             db: DbConfig::parse(env)?,
         })
     }
@@ -180,6 +185,15 @@ fn browser_editor(parser: &mut EnvParser<'_>) -> Option<BrowserEditorConfig> {
     })
 }
 
+fn assistant(parser: &mut EnvParser<'_>) -> Option<ChatModelConfig> {
+    let address = parser.optional("AI_URL")?;
+    Some(ChatModelConfig {
+        url: url(parser, "AI_URL", &address),
+        model: parser.required("AI_MODEL"),
+        key: parser.optional("AI_API_KEY"),
+    })
+}
+
 fn comma_list(value: &str) -> Vec<String> {
     value
         .split(',')
@@ -220,6 +234,19 @@ mod tests {
         assert_eq!(config.app_url.as_str(), "http://localhost:4000/");
         assert_eq!(config.max_file_size, 100 * 1024 * 1024);
         assert!(config.sources_file.is_none() && config.editor.is_none());
+    }
+
+    #[test]
+    fn needs_a_model_for_the_assistant() {
+        let local = ("ENVIRONMENT", "local");
+        let url = ("AI_URL", "http://ollama:11434/v1/");
+        let missing = AppConfig::parse(&env(&[local, url])).expect_err("no model");
+        assert_eq!(missing.fields, ["AI_MODEL"]);
+        let config = AppConfig::parse(&env(&[local, url, ("AI_MODEL", "small")]));
+        let assistant = config.expect("valid").assistant.expect("a model");
+        assert_eq!(assistant.url.as_str(), "http://ollama:11434/v1");
+        let config = AppConfig::parse(&env(&[local, ("AI_MODEL", "small")]));
+        assert!(config.expect("valid").assistant.is_none());
     }
 
     #[test]

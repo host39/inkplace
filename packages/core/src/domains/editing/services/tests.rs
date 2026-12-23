@@ -12,7 +12,7 @@ use crate::domains::library::{DocumentPath, SourceCatalog, SourceId, SourceKind}
 use crate::ports::accounts::Caller;
 use crate::testing::{
     ClearCipher, Connections, Edits, FakeAccounts, FakeCloud, FakeEditor, FakeEncryption,
-    FakeLocalFiles, Files, Spool, bytes, text,
+    FakeLocalFiles, Files, OpenedDocuments, Spool, bytes, text,
 };
 
 const PLAN: &str = "team/plan.docx";
@@ -83,7 +83,7 @@ impl World {
         let service = EditService::new(
             edits.clone(),
             catalog,
-            connections,
+            Arc::new(OpenedDocuments::default()),
             accounts.clone(),
             Arc::new(FakeEncryption::default()),
             spool.clone(),

@@ -233,8 +233,10 @@ impl ConnectionService {
         let server = self.server(&connection.server_id).ok()?;
         let info = SourceInfo {
             id: SourceId::connection(connection.id),
-            name: format!("{} ({})", server.name, connection.account.name),
+            name: server.name.clone(),
             kind: server.kind.into(),
+            account: Some(connection.account.name.clone()),
+            address: Some(server.public_url.clone()),
             is_writable: true,
         };
         let credentials = Arc::new(StoredCredential {

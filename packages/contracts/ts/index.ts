@@ -4,12 +4,17 @@
 
 import type { AccessDto } from "@contracts/generated/AccessDto";
 import type { AccessNotice } from "@contracts/generated/AccessNotice";
+import type { AnswerDto } from "@contracts/generated/AnswerDto";
+import type { AssistantDto } from "@contracts/generated/AssistantDto";
+import type { CertificateDto } from "@contracts/generated/CertificateDto";
 import type { CloudServerDto } from "@contracts/generated/CloudServerDto";
 import type { ConflictChoiceDto } from "@contracts/generated/ConflictChoiceDto";
 import type { ConnectionDto } from "@contracts/generated/ConnectionDto";
+import type { CountsDto } from "@contracts/generated/CountsDto";
 import type { DocumentKindDto } from "@contracts/generated/DocumentKindDto";
 import type { DocumentsDto } from "@contracts/generated/DocumentsDto";
 import type { EditDto } from "@contracts/generated/EditDto";
+import type { EditorStatusDto } from "@contracts/generated/EditorStatusDto";
 import type { EncryptedContentDto } from "@contracts/generated/EncryptedContentDto";
 import type { EncryptedFileDto } from "@contracts/generated/EncryptedFileDto";
 import type { EncryptionDto } from "@contracts/generated/EncryptionDto";
@@ -19,8 +24,13 @@ import type { HealthResponse } from "@contracts/generated/HealthResponse";
 import type { OpenEditDto } from "@contracts/generated/OpenEditDto";
 import type { PlaceDto } from "@contracts/generated/PlaceDto";
 import type { ReadyResponse } from "@contracts/generated/ReadyResponse";
+import type { SearchHitDto } from "@contracts/generated/SearchHitDto";
+import type { SearchResultsDto } from "@contracts/generated/SearchResultsDto";
 import type { SignInMethodDto } from "@contracts/generated/SignInMethodDto";
 import type { SignInResult } from "@contracts/generated/SignInResult";
+import type { SmartFilterDto } from "@contracts/generated/SmartFilterDto";
+import type { SnippetDto } from "@contracts/generated/SnippetDto";
+import type { SourceCheckDto } from "@contracts/generated/SourceCheckDto";
 import type { SourceDto } from "@contracts/generated/SourceDto";
 import type { SourceKindDto } from "@contracts/generated/SourceKindDto";
 import type { SourceStatusDto } from "@contracts/generated/SourceStatusDto";
@@ -31,14 +41,20 @@ import { z } from "zod";
 
 export type { AccessDto } from "@contracts/generated/AccessDto";
 export type { AccessNotice } from "@contracts/generated/AccessNotice";
+export type { AnswerDto } from "@contracts/generated/AnswerDto";
+export type { AssistantDto } from "@contracts/generated/AssistantDto";
+export type { AssistantRequest } from "@contracts/generated/AssistantRequest";
+export type { CertificateDto } from "@contracts/generated/CertificateDto";
 export type { CloudServerDto } from "@contracts/generated/CloudServerDto";
 export type { ConflictChoiceDto } from "@contracts/generated/ConflictChoiceDto";
 export type { ConnectionDto } from "@contracts/generated/ConnectionDto";
 export type { ConnectRequest } from "@contracts/generated/ConnectRequest";
+export type { CountsDto } from "@contracts/generated/CountsDto";
 export type { DetailsResponse } from "@contracts/generated/DetailsResponse";
 export type { DocumentKindDto } from "@contracts/generated/DocumentKindDto";
 export type { DocumentsDto } from "@contracts/generated/DocumentsDto";
 export type { EditDto } from "@contracts/generated/EditDto";
+export type { EditorStatusDto } from "@contracts/generated/EditorStatusDto";
 export type { EncryptedContentDto } from "@contracts/generated/EncryptedContentDto";
 export type { EncryptedFileDto } from "@contracts/generated/EncryptedFileDto";
 export type { EncryptionDto } from "@contracts/generated/EncryptionDto";
@@ -55,8 +71,13 @@ export type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 export type { ResolveEditRequest } from "@contracts/generated/ResolveEditRequest";
 export type { ResolveLinkRequest } from "@contracts/generated/ResolveLinkRequest";
 export type { SaveEncryptedFileRequest } from "@contracts/generated/SaveEncryptedFileRequest";
+export type { SearchHitDto } from "@contracts/generated/SearchHitDto";
+export type { SearchResultsDto } from "@contracts/generated/SearchResultsDto";
 export type { SignInMethodDto } from "@contracts/generated/SignInMethodDto";
 export type { SignInResult } from "@contracts/generated/SignInResult";
+export type { SmartFilterDto } from "@contracts/generated/SmartFilterDto";
+export type { SnippetDto } from "@contracts/generated/SnippetDto";
+export type { SourceCheckDto } from "@contracts/generated/SourceCheckDto";
 export type { SourceDto } from "@contracts/generated/SourceDto";
 export type { SourceKindDto } from "@contracts/generated/SourceKindDto";
 export type { SourceStatusDto } from "@contracts/generated/SourceStatusDto";
@@ -95,6 +116,8 @@ export const sourceSchema = z.object({
   id: z.string(),
   name: z.string(),
   kind: sourceKindSchema,
+  account: z.string().optional(),
+  address: z.string().optional(),
   isWritable: z.boolean(),
 }) satisfies z.ZodType<SourceDto>;
 
@@ -112,6 +135,8 @@ export const entrySchema = z.object({
   isFolder: z.boolean(),
   size: z.number().int().nonnegative(),
   modifiedAt: z.string().optional(),
+  openedAt: z.string().optional(),
+  isReachable: z.boolean(),
   canWrite: z.boolean(),
 }) satisfies z.ZodType<EntryDto>;
 
@@ -125,6 +150,75 @@ export const documentsSchema = z.object({
   documents: z.array(entrySchema),
   sources: z.array(sourceStatusSchema),
 }) satisfies z.ZodType<DocumentsDto>;
+
+export const countsSchema = z.object({
+  documents: z.number().int().nonnegative(),
+  spreadsheets: z.number().int().nonnegative(),
+  presentations: z.number().int().nonnegative(),
+  isComplete: z.boolean(),
+}) satisfies z.ZodType<CountsDto>;
+
+export const sourceCheckSchema = z.object({
+  sourceId: z.string(),
+  counts: countsSchema.optional(),
+  checkedAt: z.string(),
+  failingSince: z.string().optional(),
+  error: z.string().optional(),
+  code: z.string().optional(),
+}) satisfies z.ZodType<SourceCheckDto>;
+
+export const snippetSchema = z.object({
+  before: z.string(),
+  matched: z.string(),
+  after: z.string(),
+}) satisfies z.ZodType<SnippetDto>;
+
+export const searchHitSchema = z.object({
+  entry: entrySchema,
+  snippet: snippetSchema.optional(),
+}) satisfies z.ZodType<SearchHitDto>;
+
+export const searchResultsSchema = z.object({
+  hits: z.array(searchHitSchema),
+  sources: z.array(sourceStatusSchema),
+  isComplete: z.boolean(),
+}) satisfies z.ZodType<SearchResultsDto>;
+
+export const assistantSchema = z.object({
+  isAvailable: z.boolean(),
+  model: z.string().optional(),
+}) satisfies z.ZodType<AssistantDto>;
+
+export const smartFilterSchema = z.object({
+  words: z.string(),
+  kind: documentKindSchema.optional(),
+  sourceId: z.string().optional(),
+  changedFrom: z.string().optional(),
+  changedTo: z.string().optional(),
+}) satisfies z.ZodType<SmartFilterDto>;
+
+export const answerSchema = z.object({
+  text: z.string(),
+  documents: z.array(entrySchema),
+  sources: z.array(sourceStatusSchema),
+}) satisfies z.ZodType<AnswerDto>;
+
+export const editorStatusSchema = z.object({
+  isSetUp: z.boolean(),
+  isConnected: z.boolean(),
+  address: z.string().optional(),
+  editable: z.array(z.string()),
+  viewable: z.array(z.string()),
+}) satisfies z.ZodType<EditorStatusDto>;
+
+export const certificateSchema = z.object({
+  serverName: z.string(),
+  serverUrl: z.string(),
+  subject: z.string(),
+  issuer: z.string(),
+  fingerprint: z.string(),
+  expiresAt: z.string(),
+}) satisfies z.ZodType<CertificateDto>;
 
 export const signInMethodSchema = z.enum(["browser", "oauth"]) satisfies z.ZodType<SignInMethodDto>;
 
@@ -176,6 +270,7 @@ export const editSchema = z.object({
   id: z.string(),
   place: placeSchema,
   isOpen: z.boolean(),
+  savedAt: z.string().optional(),
   unsaved: unsavedSchema.optional(),
   savedAs: placeSchema.optional(),
 }) satisfies z.ZodType<EditDto>;

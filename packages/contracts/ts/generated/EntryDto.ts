@@ -20,4 +20,12 @@ size: number,
 /**
  * RFC 3339.
  */
-modifiedAt?: string, canWrite: boolean, };
+modifiedAt?: string, 
+/**
+ * When this person last opened it in Inkspace, in RFC 3339.
+ */
+openedAt?: string, 
+/**
+ * `false` while its source does not answer. Then its size and time are unknown.
+ */
+isReachable: boolean, canWrite: boolean, };

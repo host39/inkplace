@@ -1,5 +1,6 @@
 //! Route modules. Each exposes `router()` with its OpenAPI-documented handlers; mount it here.
 
+pub mod assistant;
 pub mod browser_editor;
 pub mod connections;
 #[cfg(feature = "docs")]
@@ -8,6 +9,7 @@ pub mod documents;
 pub mod edits;
 pub mod encryption;
 pub mod health;
+pub mod server;
 pub mod wopi;
 
 use axum::middleware::from_fn;
@@ -31,6 +33,8 @@ use crate::config::AppState;
         (name = "connections", description = "Accounts on Nextcloud and OxiCloud servers"),
         (name = "edits", description = "Documents that are open in the editor"),
         (name = "encryption", description = "My files of accounts that are encrypted end to end"),
+        (name = "assistant", description = "Questions and filters in plain language"),
+        (name = "server", description = "What the operator set up"),
         (name = "health", description = "Liveness and readiness checks")
     ),
     components(schemas(ErrorResponse))
@@ -43,11 +47,14 @@ pub fn router(auth: &RsAuth) -> OpenApiRouter<AppState> {
         .merge(connections::router())
         .merge(edits::router())
         .merge(encryption::router())
+        .merge(assistant::router())
+        .merge(server::router())
         .layer(from_fn(deadline))
         // Transfers limit how long the other side may be silent instead.
         .merge(documents::transfers())
         .merge(edits::transfers())
         .merge(encryption::transfers())
+        .merge(assistant::answers())
         .route_layer(auth.guard());
     let accounts = auth.router().layer(from_fn(deadline));
     // utoipa fills `info.license` from the workspace `license` in Cargo.toml.

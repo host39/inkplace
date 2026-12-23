@@ -13,6 +13,8 @@ fn source(root: &Path, kind: SourceKind) -> FolderSource {
         id: SourceId::parse("test").expect("id"),
         name: "Test".to_owned(),
         kind,
+        account: None,
+        address: None,
         is_writable: true,
     };
     FolderSource::new(info, root.to_owned(), 100)

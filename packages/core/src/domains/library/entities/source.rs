@@ -68,6 +68,10 @@ pub struct SourceInfo {
     pub id: SourceId,
     pub name: String,
     pub kind: SourceKind,
+    /// Whose account it is on another server.
+    pub account: Option<String>,
+    /// Where it is, for people: the address of a server, or a folder for administrators.
+    pub address: Option<String>,
     /// `false` when nothing in the source can be changed through Inkspace.
     pub is_writable: bool,
 }

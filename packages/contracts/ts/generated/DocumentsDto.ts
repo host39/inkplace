@@ -3,6 +3,6 @@ import type { EntryDto } from "./EntryDto";
 import type { SourceStatusDto } from "./SourceStatusDto";
 
 /**
- * Documents from every source that answered, newest first.
+ * Documents from every source. What the person opened last comes first, then the newest.
  */
 export type DocumentsDto = { documents: Array<EntryDto>, sources: Array<SourceStatusDto>, };
