@@ -135,6 +135,7 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **Browser editor for encrypted documents**: [docs/adr/010-browser-editor.md](./docs/adr/010-browser-editor.md)
 - **Linux and Android apps**: [docs/adr/012-linux-and-android-apps.md](./docs/adr/012-linux-and-android-apps.md)
 - **Environment variables**: [docs/env.md](./docs/env.md)
+- **Data on the server**: [docs/server-data.md](./docs/server-data.md) (every stored field, and what encryption covers)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS
 - **Shared conventions** (what flows from this template to other repos, and how): [docs/template/README.md](https://github.com/atb00ker/template-rust-init/blob/main/docs/template/README.md)
