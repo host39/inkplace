@@ -24,7 +24,10 @@ tauri-build = { workspace = true }
 inkspace-native = { workspace = true }
 serde_json = { workspace = true }
 tauri = { workspace = true }
-# Tauri reads the permissions of a plugin only from the dependencies of the app itself.
+# Tauri packages the Kotlin part of a plugin, and reads its permissions, only for direct
+# dependencies of the app. The shell starts them.
+tauri-plugin-dialog = { workspace = true }
+tauri-plugin-fs = { workspace = true }
 tauri-plugin-opener = { workspace = true }
 
 [lints]
