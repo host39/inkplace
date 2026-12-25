@@ -1710,7 +1710,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "inkspace-dap"
+name = "inkspace-dca"
 version = "0.0.0"
 dependencies = [
  "inkspace-native",

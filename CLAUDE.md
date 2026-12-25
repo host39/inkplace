@@ -14,7 +14,7 @@ Start with the [DotMCP development working agreement](https://github.com/atb00ke
 | Authentication | [RSAuth integration](.claude/rules/rsauth.md) in `apps/api/src/helpers/auth.rs` |
 | Sources, editing and saving | [Document hub and saving](docs/adr/008-document-hub-and-saving.md), [editor](docs/adr/007-editor-and-clients.md), [Nextcloud and OxiCloud](docs/adr/006-nextcloud-and-oxicloud-in-place-editing.md) |
 | Encryption | [End-to-end encryption](docs/adr/009-end-to-end-encryption.md) in `packages/vault` and `apps/web/src/encryption`, [browser editor](docs/adr/010-browser-editor.md) in `apps/api/browser-editor` |
-| Apps | [Shared shell](packages/native/README.md), [Linux](apps/dap/README.md), [Android](apps/apk/README.md) and [ADR-012](docs/adr/012-linux-and-android-apps.md) |
+| Apps | [Shared shell](packages/native/README.md), [Linux](apps/dca/README.md), [Android](apps/apk/README.md) and [ADR-012](docs/adr/012-linux-and-android-apps.md) |
 | Database and runtime | [SQLx migrations](.claude/rules/migrations.md), [container deployment](docs/deployment-container.md) and [environment variables](docs/env.md) |
 | Logs and errors | [Structured logging](.claude/rules/structured-logging.md) and [error messages](.claude/skills/dotted-error-messages/SKILL.md) |
 | Web and assets | [Page titles](.claude/rules/document-titles.md), [shared styles](.claude/rules/shared-css-styles.md), [illustrations](.claude/skills/undraw-illustrations/SKILL.md) and [brand assets](.claude/skills/brand-kit/SKILL.md) |

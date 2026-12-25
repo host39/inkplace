@@ -1,5 +1,5 @@
 [package]
-name = "inkspace-dap"
+name = "inkspace-dca"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

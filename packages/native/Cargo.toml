@@ -11,7 +11,7 @@ description = "What the Linux and the Android app share: the window around the w
 # or the Android NDK and the server does not. One lock file keeps Tauri in step across them.
 [workspace]
 resolver = "3"
-members = [".", "../../apps/dap", "../../apps/apk"]
+members = [".", "../../apps/dca", "../../apps/apk"]
 
 [workspace.package]
 version = "0.0.0"

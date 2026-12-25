@@ -1,4 +1,4 @@
-//! Inkspace for Linux (`apps/dap/README.md`).
+//! Inkspace for Linux (`apps/dca/README.md`).
 
 use tauri::Manager;
 

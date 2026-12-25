@@ -1,6 +1,6 @@
 name: Apps
 
-# The Linux app (`apps/dap`) and the Android app (`apps/apk`) share `packages/native`. They need
+# The Linux app (`apps/dca`) and the Android app (`apps/apk`) share `packages/native`. They need
 # WebKitGTK or the Android SDK and a longer build, so they run only when they or the parts of the
 # web app they build change. The packages are kept as workflow artifacts, and a published release
 # gets them attached.
@@ -8,7 +8,7 @@ on:
   pull_request:
     paths: &paths
       - "apps/apk/**"
-      - "apps/dap/**"
+      - "apps/dca/**"
       - "packages/native/**"
       - "apps/web/src/components/**"
       - "apps/web/src/device/**"

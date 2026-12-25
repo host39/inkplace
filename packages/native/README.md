@@ -1,6 +1,6 @@
 # Native Shell
 
-What the [Linux](../../apps/dap/README.md) and the [Android](../../apps/apk/README.md) app share: a window that shows the web app of a server, the page where people choose the server, and the certificates they trust. The reasons are in [ADR-012](../../docs/adr/012-linux-and-android-apps.md).
+What the [Linux](../../apps/dca/README.md) and the [Android](../../apps/apk/README.md) app share: a window that shows the web app of a server, the page where people choose the server, and the certificates they trust. The reasons are in [ADR-012](../../docs/adr/012-linux-and-android-apps.md).
 
 | Path | What it does |
 | --- | --- |
@@ -23,4 +23,4 @@ The apps and this crate are a Cargo workspace of their own, with their own `Carg
 make native-check   # format, Clippy and tests of all three
 ```
 
-This needs the [packages for the Linux app](../../apps/dap/README.md#build). Code for Android is compiled only by the Android build.
+This needs the [packages for the Linux app](../../apps/dca/README.md#build). Code for Android is compiled only by the Android build.
