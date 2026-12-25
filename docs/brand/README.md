@@ -68,6 +68,6 @@ IBM Plex Sans for the interface and Source Serif 4 inside documents. The wordmar
 - Use the files as they are: no stretching, rotating, outlines, shadows or gradients.
 - On dark backgrounds use the on-dark icon and the `-white` lockup and wordmark.
 
-## Trademark
+## Branding Permissions
 
-The Inkspace™ name and logo are trademarks of this project. The repository's license does not cover them or the image files in this folder, and nobody may use them for another project. See [TRADEMARKS.md](../../TRADEMARKS.md).
+See [BRANDING.md](../../BRANDING.md) for logo and icon reuse, including in forks.
