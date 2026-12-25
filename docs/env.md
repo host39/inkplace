@@ -89,10 +89,13 @@ RSAuth reads its settings from `AUTH_*` variables; its [reference](https://githu
 
 | Variable | Required | Description |
 | --- | --- | --- |
+| `AUTH_PUBLIC_URL` | Yes | Where browsers and apps reach this API, without a path: the same address as [`PUBLIC_API_URL`](#web-appswebenvlocal) of the web app. A sign-in is made for one address, so nobody can sign in at another one. Needs `https`, except for loopback addresses such as `http://localhost:3000` |
 | `AUTH_SETUP_TOKEN` | For the first account | Whoever registers first must know it and becomes the administrator. The sample's value is refused outside `local` |
 | `AUTH_OPAQUE_SETUP` | Yes | Secret of the password protocol. Losing or changing it locks every password account out |
 | `AUTH_ENCRYPTION_KEY` | Yes | Seals display names in the database |
 | `AUTH_VAULT` | No | `true` lets people turn on [end-to-end encryption](./adr/009-end-to-end-encryption.md) of Inkspace Storage. Do not turn it off again while accounts use it, because they could not unlock their files |
+
+The server does not start with an `AUTH_*` variable that does nothing, for example one of a sign-in method that is off.
 
 `server setup <env file>` adds `AUTH_OPAQUE_SETUP`, `AUTH_ENCRYPTION_KEY` and `SECRET_KEY` to an env file when they are missing and leaves existing values alone. `make setup` runs it.
 
@@ -102,4 +105,4 @@ Public routes (no session required): `/health`, `/health/ready` and the sign-in 
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `PUBLIC_API_URL` | No | `http://localhost:3000` | Base URL for API requests from the browser (inlined at build time) |
+| `PUBLIC_API_URL` | No | `http://localhost:3000` | Base URL for API requests from the browser (inlined at build time). The same address as `AUTH_PUBLIC_URL` of the API |

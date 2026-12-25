@@ -535,7 +535,7 @@ async fn people_work_together_on_a_shared_folder_only() {
 }
 
 #[tokio::test]
-async fn a_token_opens_one_document_of_an_active_account() {
+async fn a_token_opens_one_document_until_a_new_password() {
     let world = World::new().await;
     let window = world.start().await;
     let authorize = async |token: &str, id: Uuid| {
@@ -550,8 +550,10 @@ async fn a_token_opens_one_document_of_an_active_account() {
     assert!(authorize(token, id).await);
     assert!(!authorize(token, Uuid::new_v4()).await);
     assert!(!authorize("made-up", id).await);
-    world.accounts.disable(&world.ada);
+    world.accounts.end_access(&world.ada);
     assert!(!authorize(token, id).await);
+    let next = world.start().await;
+    assert!(authorize(&next.open.token, next.grant.edit_id).await);
 }
 
 #[tokio::test]

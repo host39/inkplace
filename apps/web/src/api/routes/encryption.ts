@@ -62,6 +62,11 @@ export function changeVault(body: unknown): Promise<void> {
   return apiSend(API.accounts(authRoutes.vault), { method: "PATCH", body });
 }
 
+/** Fails when the server would refuse {@link deleteVault}. */
+export function checkDeleteVault(): Promise<void> {
+  return apiSend(API.accounts(authRoutes.disableVault), {});
+}
+
 export function deleteVault(body: unknown): Promise<void> {
   return apiSend(API.accounts(authRoutes.disableVault), { method: "POST", body });
 }

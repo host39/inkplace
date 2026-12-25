@@ -51,9 +51,12 @@ fn find_standing(
 ) -> Outcome<String> {
     let header: Option<Header> = header.map(read).transpose()?;
     let retired: Vec<RetiredKey> = read(retired)?;
-    let found = standing(keys, seen.into(), header.as_ref(), &retired).map_err(Failure::from)?;
-    let name = match found {
+    // Never `turning_off`: whoever turns encryption off here forgets the key once the server agreed,
+    // so nothing has to believe a signed end.
+    let found = standing(keys, seen.into(), header.as_ref(), &retired, false);
+    let name = match found.map_err(Failure::from)? {
         Standing::Off => "off",
+        Standing::Ended => "ended",
         Standing::Locked => "locked",
         Standing::Unlocked => "open",
     };
@@ -94,8 +97,9 @@ impl Vault {
         self.keys.export().to_string()
     }
 
-    /// What the account's vault means to this device: `off`, `locked` for another key, or `open`.
-    /// `retired` lists the keys before the current one.
+    /// What the account's vault means to this device: `locked` for another key, `open`, or `ended`
+    /// when there is no vault but a signed end of this key. The server can have refused that end
+    /// and kept it, so only the person knows. `retired` lists the keys before the current one.
     pub fn standing(&self, seen: i32, header: Option<String>, retired: &str) -> Outcome<String> {
         find_standing(Some(&self.keys), seen, header.as_deref(), retired)
     }

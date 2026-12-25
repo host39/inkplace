@@ -25,6 +25,7 @@ use inkspace_middleware::{
 use rsauth::RsAuth;
 
 pub use crate::config::{AppConfig, AppState};
+use crate::helpers::auth::Sessions;
 use crate::routes::wopi::WopiState;
 
 pub struct AppDependencies {
@@ -97,6 +98,7 @@ pub fn create_apps(dependencies: AppDependencies) -> Apps {
     let state = AppState {
         config: Arc::new(config),
         db,
+        sessions: Sessions(Arc::clone(auth.service())),
         library,
         monitor,
         search,

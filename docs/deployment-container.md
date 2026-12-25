@@ -10,7 +10,7 @@ Build from the repository root after reviewing the embedded SQL in `packages/dat
 docker build -f apps/api/Dockerfile -t inkspace-api .
 ```
 
-Create the PostgreSQL database first. Store the [API environment](./env.md) outside the repository, for example in a protected `/etc/inkspace/api.env` file. Set `ENVIRONMENT=production` and `APP_URL`, supply `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`. Then add the secrets once with `docker run --rm --user 0 -v /etc/inkspace:/etc/inkspace inkspace-api setup /etc/inkspace/api.env`. Use a hostname reachable from the container. PostgreSQL TLS verification defaults to on in production. For a private CA, mount its certificate read-only and set `DB_SSL_ROOT_CERT` to the path inside the container.
+Create the PostgreSQL database first. Store the [API environment](./env.md) outside the repository, for example in a protected `/etc/inkspace/api.env` file. Set `ENVIRONMENT=production`, `APP_URL` and `AUTH_PUBLIC_URL`, supply `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`. Then add the secrets once with `docker run --rm --user 0 -v /etc/inkspace:/etc/inkspace inkspace-api setup /etc/inkspace/api.env`. `AUTH_PUBLIC_URL` is the public address of the API, such as `https://api.example.com`, and never an internal one. Use a database hostname reachable from the container. PostgreSQL TLS verification defaults to on in production. For a private CA, mount its certificate read-only and set `DB_SSL_ROOT_CERT` to the path inside the container.
 
 For a reverse proxy running on the host, publish the HTTP port on loopback.
 
@@ -24,7 +24,7 @@ curl --fail http://127.0.0.1:3000/health/ready
 
 Run the probe once the server logs `api.server.listening`. Terminate TLS at the proxy and forward requests to `http://127.0.0.1:3000`. For a proxy in Docker, use a shared private network and forward to `http://inkspace-api:3000` without publishing the port. Keep the API off the public network.
 
-The server closes a connection that has not sent its request headers within 10 seconds, holds at most 1,024 connections at once (more wait to be accepted), and answers `408` with `REQUEST_TIMEOUT` when a request, including reading its body, takes longer than 30 seconds. Uploads, downloads and the WOPI endpoints have no such limit; an upload ends when its client sends nothing for a minute (`Limits` in `apps/api/src/helpers/serve.rs`, `REQUEST_TIMEOUT` in `packages/middleware/src/deadline.rs`). The proxy must allow bodies of `MAX_FILE_MB`, and its own timeouts should not be shorter.
+The server closes a connection that has not sent its request headers within 10 seconds, holds at most 1,024 connections at once (more wait to be accepted), and answers `408` with `REQUEST_TIMEOUT` when a request, including reading its body, takes longer than 30 seconds. Uploads, downloads and the WOPI endpoints have no such limit; an upload ends when its client sends nothing for a minute, and it stores nothing when its session ended meanwhile (`Limits` in `apps/api/src/helpers/serve.rs`, `REQUEST_TIMEOUT` in `packages/middleware/src/deadline.rs`). The proxy must allow bodies of `MAX_FILE_MB`, and its own timeouts should not be shorter.
 
 Run one container per database and data volume ([why](./adr/008-document-hub-and-saving.md#consequences)).
 
@@ -103,5 +103,7 @@ pnpm install --frozen-lockfile
 make wasm
 PUBLIC_API_URL=https://api.example.com pnpm --filter @inkspace/web build
 ```
+
+`PUBLIC_API_URL` has to be the `AUTH_PUBLIC_URL` of the API, or nobody can sign in.
 
 Serve `apps/web/dist` from a static host with a fallback to `index.html` for client-side routes. [pwa.md](pwa.md#serving-it) has the headers that the installed web app needs. Use HTTPS. The editor runs in a frame from `EDITOR_PUBLIC_URL`, so a `Content-Security-Policy` needs that origin in `frame-src` and `form-action`. For encrypted documents, **set `frame-src`** to the origins of both editors, so that a harmful document cannot send the frame of the editor elsewhere, and add `'wasm-unsafe-eval'` to `script-src`. Add the web origin (`https://app.example.com`) to the API's `CORS_ALLOWED_ORIGINS`.

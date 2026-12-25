@@ -30,7 +30,7 @@ use crate::domains::library::{
     Opened, OpenedRepository, Replace, Source, SourceCatalog, SourceId, SourceInfo, SourceKind,
 };
 use crate::domains::search::TextReader;
-use crate::ports::accounts::{Account, Accounts, Caller};
+use crate::ports::accounts::{Accounts, Caller};
 use crate::ports::encryption::Encryption;
 use crate::ports::secret_cipher::SecretCipher;
 use crate::shared::errors::{DomainError, DomainResult};
@@ -603,9 +603,9 @@ pub fn library() -> (Files, Arc<LibraryService>) {
     (mine, Arc::new(library))
 }
 
-/// The accounts of the service.
+/// The accounts of the service, and when their access ended.
 #[derive(Default)]
-pub struct FakeAccounts(pub Mutex<Vec<Account>>);
+pub struct FakeAccounts(Mutex<Vec<(Caller, Option<SystemTime>)>>);
 
 impl FakeAccounts {
     pub fn add(&self, name: &str) -> Caller {
@@ -614,28 +614,32 @@ impl FakeAccounts {
             name: name.to_owned(),
             is_admin: false,
         };
-        lock(&self.0).push(Account {
-            caller: caller.clone(),
-            is_active: true,
-        });
+        lock(&self.0).push((caller.clone(), None));
         caller
     }
 
-    pub fn disable(&self, caller: &Caller) {
-        for account in lock(&self.0).iter_mut() {
-            account.is_active &= account.caller != *caller;
+    /// What a new password does.
+    pub fn end_access(&self, caller: &Caller) {
+        for (person, ended_at) in lock(&self.0).iter_mut() {
+            if person == caller {
+                *ended_at = Some(SystemTime::now());
+            }
         }
     }
 }
 
 #[async_trait]
 impl Accounts for FakeAccounts {
-    async fn find(&self, user_id: Uuid) -> DomainResult<Option<Account>> {
+    async fn find(&self, user_id: Uuid) -> DomainResult<Option<Caller>> {
+        self.admit(user_id, SystemTime::now()).await
+    }
+
+    async fn admit(&self, user_id: Uuid, given_at: SystemTime) -> DomainResult<Option<Caller>> {
         let accounts = lock(&self.0);
-        let found = accounts
-            .iter()
-            .find(|account| account.caller.user_id == user_id);
-        Ok(found.cloned())
+        let found = accounts.iter().find(|(person, ended_at)| {
+            person.user_id == user_id && ended_at.is_none_or(|ended_at| given_at > ended_at)
+        });
+        Ok(found.map(|(person, _)| person.clone()))
     }
 }
 

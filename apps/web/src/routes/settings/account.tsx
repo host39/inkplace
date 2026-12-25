@@ -42,6 +42,7 @@ const NameForm: FC = () => {
 };
 
 const PasswordForm: FC = () => {
+  const { user } = useSession();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeated, setRepeated] = useState("");
@@ -49,11 +50,12 @@ const PasswordForm: FC = () => {
   const [isChanged, setIsChanged] = useState(false);
   const { isRunning, error, run } = useAction();
 
+  const change = async () => adoptPassword(await changePassword(user.username, current, next));
   const submit = async () => {
     const found = passwordProblem(next, repeated);
     setProblem(found);
     setIsChanged(false);
-    if (!found && (await run(async () => adoptPassword(await changePassword(current, next))))) {
+    if (!found && (await run(change))) {
       setIsChanged(true);
       setCurrent("");
       setNext("");
@@ -97,7 +99,8 @@ const PasswordForm: FC = () => {
       {(problem ?? error) && <Notice tone="error">{problem ?? error}</Notice>}
       {isChanged && (
         <Notice tone="info" icon="check">
-          Password changed. Your other devices are signed out.
+          Password changed. Your other devices are signed out. Open documents again before you go on
+          editing them.
         </Notice>
       )}
       <Button type="submit" className="self-start" disabled={isRunning}>

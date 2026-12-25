@@ -1,5 +1,6 @@
 import {
   authRoutes,
+  bindToServer,
   opaqueLoginStartBodySchema,
   opaquePasswordStartBodySchema,
   opaqueRegisterStartBodySchema,
@@ -13,6 +14,8 @@ import {
 } from "@rsauth/contracts";
 import { ApiError, apiFetch, apiSend } from "@web/api/client";
 import API from "@web/api/endpoints";
+import { API_URL } from "@web/config";
+import { readDevice, storeDevice } from "@web/session/device";
 
 export type Registration = {
   username: string;
@@ -52,6 +55,11 @@ function wrongPassword(message: string): ApiError {
   return new ApiError(message, 401, "INVALID_CREDENTIALS");
 }
 
+/** Makes a sign-in for the server that gets it, so that it is worth nothing at another one. */
+function proveServer(sessionKey: string): Promise<string> {
+  return bindToServer(new URL(API_URL, location.href).href, sessionKey);
+}
+
 export async function fetchSetupStatus(): Promise<SetupStatusResponse> {
   return (await apiFetch(API.accounts(authRoutes.setup), setupStatusBodySchema)).data;
 }
@@ -67,7 +75,11 @@ export async function signIn(username: string, password: string): Promise<Signed
   const { data: step } = await apiFetch(
     API.accounts(authRoutes.opaqueLoginStart),
     opaqueLoginStartBodySchema,
-    post({ username, credentialRequest: startLoginRequest })
+    post({
+      username,
+      credentialRequest: startLoginRequest,
+      device: readDevice(username),
+    })
   );
   const login = client.finishLogin({
     clientLoginState,
@@ -80,8 +92,15 @@ export async function signIn(username: string, password: string): Promise<Signed
   const { data } = await apiFetch(
     API.accounts(authRoutes.opaqueLoginFinish),
     signInBodySchema,
-    post({ login: step.login, credentialFinalization: login.finishLoginRequest })
+    post({
+      login: step.login,
+      credentialFinalization: login.finishLoginRequest,
+      serverProof: await proveServer(login.sessionKey),
+    })
   );
+  if (data.device) {
+    storeDevice(username, data.device);
+  }
   const opens = login.exportKey;
   const stays = data.rekey ? await rekey(data.rekey, data.token, password) : opens;
   return { token: data.token, password: { opens, stays } };
@@ -131,7 +150,11 @@ export async function register(registration: Registration): Promise<SignInRespon
 }
 
 /** Signs out every other device of the person. */
-export async function changePassword(current: string, next: string): Promise<PasswordKeys> {
+export async function changePassword(
+  username: string,
+  current: string,
+  next: string
+): Promise<PasswordKeys> {
   const client = await loadOpaque();
   const { clientLoginState, startLoginRequest } = client.startLogin({ password: current });
   const { clientRegistrationState, registrationRequest } = client.startRegistration({
@@ -140,7 +163,11 @@ export async function changePassword(current: string, next: string): Promise<Pas
   const { data: step } = await apiFetch(
     API.accounts(authRoutes.opaquePasswordStart),
     opaquePasswordStartBodySchema,
-    post({ credentialRequest: startLoginRequest, registrationRequest })
+    post({
+      credentialRequest: startLoginRequest,
+      registrationRequest,
+      device: readDevice(username),
+    })
   );
   const login = client.finishLogin({
     clientLoginState,
@@ -160,6 +187,7 @@ export async function changePassword(current: string, next: string): Promise<Pas
     post({
       change: step.change,
       credentialFinalization: login.finishLoginRequest,
+      serverProof: await proveServer(login.sessionKey),
       registrationRecord,
     })
   );
