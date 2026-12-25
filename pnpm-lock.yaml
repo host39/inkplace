@@ -63,7 +63,7 @@ importers:
         specifier: 'catalog:'
         version: 2.13.1
 
-  apps/dap:
+  apps/dca:
     devDependencies:
       '@tauri-apps/cli':
         specifier: 'catalog:'

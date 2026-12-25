@@ -26,7 +26,7 @@ sudo apt install libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patche
 make desktop
 ```
 
-The packages are in `packages/native/target/release/bundle`. Start the app from the source with `pnpm --filter @inkspace/dap tauri dev`. `http://localhost:4000` is accepted as an address.
+The packages are in `packages/native/target/release/bundle`. Start the app from the source with `pnpm --filter @inkspace/dca tauri dev`. `http://localhost:4000` is accepted as an address.
 
 ## Limits
 

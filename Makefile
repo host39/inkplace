@@ -116,7 +116,7 @@ build:
 
 # The apps are a Cargo workspace of their own (`packages/native/README.md`).
 desktop:
-	pnpm --filter @inkspace/dap tauri build
+	pnpm --filter @inkspace/dca tauri build
 
 apk:
 	pnpm --filter @inkspace/apk tauri android build --apk --target aarch64

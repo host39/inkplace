@@ -8,7 +8,7 @@ Get the `.apk` from a [release](https://github.com/host39/inkspace/releases), or
 
 The app is signed with the debug key of the machine that built it. Android accepts an update only with the same key, so **uninstall the old version before you install one from another build**. Documents are on the server, and you sign in again.
 
-Type the address of your server. If its certificate is self-signed, compare the fingerprint before you trust it, as with the [Linux app](../dap/README.md#install). Certificates that you installed in the settings of Android are accepted without a question.
+Type the address of your server. If its certificate is self-signed, compare the fingerprint before you trust it, as with the [Linux app](../dca/README.md#install). Certificates that you installed in the settings of Android are accepted without a question.
 
 ## Build
 
