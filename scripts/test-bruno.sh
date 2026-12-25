@@ -35,7 +35,8 @@ name = "Team"
 path = "$RUN_DIR/team"
 TOML
 
-HOST=127.0.0.1 PORT="$PORT" SOURCES_FILE="$RUN_DIR/sources.toml" DATA_DIR="$RUN_DIR/data" \
+HOST=127.0.0.1 PORT="$PORT" AUTH_PUBLIC_URL="$BASE_URL" \
+  SOURCES_FILE="$RUN_DIR/sources.toml" DATA_DIR="$RUN_DIR/data" \
   bash scripts/with-env.sh "$ENV_FILE" "$BRUNO_API_EXECUTABLE" >"$RUN_DIR/api.log" 2>&1 &
 api_pid=$!
 

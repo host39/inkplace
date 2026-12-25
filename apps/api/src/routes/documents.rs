@@ -20,7 +20,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use crate::config::AppState;
-use crate::helpers::auth::SignedIn;
+use crate::helpers::auth::{Session, SignedIn};
 use crate::helpers::{convert, transfer};
 
 const DEFAULT_LIMIT: usize = 50;
@@ -36,6 +36,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(resolve_link))
 }
 
+/// Mount these behind a guard that streams.
 pub fn transfers() -> OpenApiRouter<AppState> {
     OpenApiRouter::new().routes(routes!(download, upload, delete_document))
 }
@@ -274,6 +275,7 @@ async fn download(
 async fn upload(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
+    session: Session,
     PathParams(source): PathParams<String>,
     QueryParams(query): QueryParams<PathQuery>,
     headers: HeaderMap,
@@ -282,11 +284,12 @@ async fn upload(
     let source = SourceId::parse(&source)?;
     let path = DocumentPath::parse(&query.path)?;
     let size = transfer::size(&headers)?;
-    let content = transfer::content(body);
-    let entry = state
+    let content = transfer::content_of(&session, body);
+    let stored = state
         .library
         .add(&caller, &source, &path, content, size)
-        .await?;
+        .await;
+    let entry = transfer::outcome(&session, stored).await?;
     let data = convert::entry(&source, entry);
     Ok((StatusCode::CREATED, Json(DetailsResponse { data })))
 }

@@ -83,11 +83,13 @@ mod tests {
         assert!(add_secrets(&path).expect("complete").is_empty());
         assert_eq!(fs::read_to_string(&path).expect("text"), first);
 
-        let vars: HashMap<String, String> = first
+        let mut vars: HashMap<String, String> = first
             .lines()
             .filter_map(|line| line.split_once('='))
             .map(|(name, value)| (name.to_owned(), value.to_owned()))
             .collect();
+        let address = "https://ink.example".to_owned();
+        vars.insert("AUTH_PUBLIC_URL".to_owned(), address);
         AuthConfig::parse(&vars).expect("rsauth accepts the values");
         AesCipher::parse(&vars[SECRET_KEY]).expect("so does the cipher");
     }

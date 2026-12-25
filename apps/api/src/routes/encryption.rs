@@ -19,7 +19,7 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::config::AppState;
-use crate::helpers::auth::SignedIn;
+use crate::helpers::auth::{Session, SignedIn};
 use crate::helpers::{convert, transfer};
 
 pub fn router() -> OpenApiRouter<AppState> {
@@ -29,6 +29,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(save, delete))
 }
 
+/// Mount these behind a guard that streams.
 pub fn transfers() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(receive))
@@ -87,10 +88,12 @@ async fn list(
 )]
 async fn receive(
     State(state): State<AppState>,
-    SignedIn(_): SignedIn,
+    session: Session,
     body: Body,
 ) -> Result<(StatusCode, Json<DetailsResponse<EncryptedContentDto>>), HttpError> {
-    let id = state.encrypted.receive(transfer::content(body)).await?;
+    let content = transfer::content_of(&session, body);
+    let stored = state.encrypted.receive(content).await;
+    let id = transfer::outcome(&session, stored).await?;
     let data = EncryptedContentDto {
         content_id: id.to_string(),
     };
@@ -222,6 +225,7 @@ struct RestoreQuery {
 async fn restore(
     State(state): State<AppState>,
     SignedIn(caller): SignedIn,
+    session: Session,
     PathParams(id): PathParams<Uuid>,
     QueryParams(query): QueryParams<RestoreQuery>,
     headers: HeaderMap,
@@ -229,11 +233,12 @@ async fn restore(
 ) -> Result<Json<DetailsResponse<EntryDto>>, HttpError> {
     let path = DocumentPath::parse(&query.path)?;
     let size = transfer::size(&headers)?;
-    let content = transfer::content(body);
-    let entry = state
+    let content = transfer::content_of(&session, body);
+    let stored = state
         .encrypted
         .restore(&caller, id, query.revision, &path, content, size)
-        .await?;
+        .await;
+    let entry = transfer::outcome(&session, stored).await?;
     Ok(Json(DetailsResponse {
         data: convert::entry(&SourceId::my_files(), entry),
     }))
@@ -241,7 +246,11 @@ async fn restore(
 
 #[cfg(test)]
 mod tests {
+    use std::convert::Infallible;
+
+    use axum::body::Body;
     use axum::http::{Method, StatusCode};
+    use futures_util::{StreamExt, stream};
     use rsauth::vault::{Keys, OsRandom, RecoveryKey, new_id};
     use serde_json::{Value, json};
     use uuid::Uuid;
@@ -393,6 +402,86 @@ mod tests {
         assert_eq!(restored.status, StatusCode::OK, "{}", restored.text);
         assert_eq!(server.owner(Method::GET, MINE, "").await.text, "plain");
         assert_eq!(read(&server, id, 1).await.status, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn files_may_be_larger_than_other_bodies() {
+        const TEAM: &str = "/api/sources/team/content?path=plan.docx";
+        let server = Server::start().await;
+        let large = "a".repeat(3 * 1024 * 1024);
+        let kid = encrypt(&server).await;
+        let id = Uuid::new_v4();
+        let body = json!({ "contentId": receive(&server, &large).await, "kid": kid, "sealed": "" });
+        assert_eq!(save(&server, id, body).await.status, StatusCode::OK);
+        assert_eq!(read(&server, id, 1).await.text, large);
+        let restore = format!("/api/encrypted-files/{id}/restore?revision=1&path=plan.docx");
+        for (method, uri, place) in [(Method::PUT, TEAM, TEAM), (Method::POST, &restore, MINE)] {
+            let stored = send_sized(&server, method, uri, &large).await;
+            assert!(stored.status.is_success(), "{uri}: {}", stored.text);
+            assert_eq!(server.owner(Method::GET, place, "").await.text, large);
+        }
+        let refused = server.owner(Method::POST, "/api/links", large).await;
+        assert_eq!(refused.status, StatusCode::PAYLOAD_TOO_LARGE);
+    }
+
+    #[tokio::test]
+    async fn a_session_that_ends_during_a_transfer_stores_nothing() {
+        for (method, route) in [
+            (Method::PUT, "/api/sources/team/content?path=plan.docx"),
+            (Method::POST, "/api/encrypted-content"),
+            (Method::POST, "restore"),
+        ] {
+            let server = Server::start().await;
+            let kid = encrypt(&server).await;
+            let id = Uuid::new_v4();
+            let content = receive(&server, "sealed").await;
+            let body = json!({ "contentId": content, "kid": kid, "sealed": "name" });
+            save(&server, id, body).await;
+            let uri = match route {
+                "restore" => {
+                    format!("/api/encrypted-files/{id}/restore?revision=1&path=plan.docx")
+                }
+                _ => route.to_owned(),
+            };
+
+            let logout = request(
+                Method::POST,
+                "/api/auth/logout",
+                Some(&server.owner),
+                Body::empty(),
+            );
+            let app = server.app.clone();
+            let start = stream::iter(["one ", "two "]);
+            let end = stream::once(async {
+                let ended = send(app, logout).await;
+                assert!(ended.status.is_success(), "{}", ended.text);
+                "three"
+            });
+            let body = Body::from_stream(start.chain(end).map(Ok::<_, Infallible>));
+            let mut held = request(method, &uri, Some(&server.owner), body);
+            held.headers_mut().insert("content-length", 13.into());
+            let refused = send(server.app.clone(), held).await;
+            assert_eq!(refused.status, StatusCode::UNAUTHORIZED, "{uri}");
+            assert_eq!(refused.body["code"], "UNAUTHORIZED");
+
+            let count = |folder: &str| {
+                let folder = server.disk.path().join(folder);
+                folder.read_dir().map_or(0, Iterator::count)
+            };
+            assert_eq!(count("team"), 0, "{uri}");
+            assert_eq!(count("encrypted"), 1, "{uri}");
+            for own in server
+                .disk
+                .path()
+                .join("files")
+                .read_dir()
+                .into_iter()
+                .flatten()
+            {
+                let own = own.expect("a folder").path();
+                assert_eq!(own.read_dir().expect("a folder").count(), 0, "{uri}");
+            }
+        }
     }
 
     #[tokio::test]

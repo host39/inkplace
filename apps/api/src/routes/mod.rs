@@ -43,22 +43,26 @@ pub struct ApiDoc;
 
 /// Every documented route, collected into one router plus the OpenAPI document.
 pub fn router(auth: &RsAuth) -> OpenApiRouter<AppState> {
-    let routes = documents::router()
+    let quick = documents::router()
         .merge(connections::router())
         .merge(edits::router())
         .merge(encryption::router())
         .merge(assistant::router())
         .merge(server::router())
-        .layer(from_fn(deadline))
-        // Transfers limit how long the other side may be silent instead.
-        .merge(documents::transfers())
-        .merge(edits::transfers())
-        .merge(encryption::transfers())
+        .route_layer(auth.guard())
+        // Outside the guard, because the guard waits for the body.
+        .layer(from_fn(deadline));
+    let slow = edits::transfers()
         .merge(assistant::answers())
         .route_layer(auth.guard());
+    // Files are too large for the guard to read. Their handlers check the session again at the end
+    // and limit how long the other side may be silent.
+    let files = documents::transfers()
+        .merge(encryption::transfers())
+        .route_layer(auth.guard().stream());
     let accounts = auth.router().layer(from_fn(deadline));
     // utoipa fills `info.license` from the workspace `license` in Cargo.toml.
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .merge(health::router().layer(from_fn(deadline)))
-        .nest("/api", accounts.merge(routes))
+        .nest("/api", accounts.merge(quick).merge(slow).merge(files))
 }

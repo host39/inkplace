@@ -8,12 +8,14 @@ use inkspace_core::{
 use inkspace_database::DbPool;
 
 use crate::config::AppConfig;
+use crate::helpers::auth::Sessions;
 
 /// Shared state handed to every handler via `State<AppState>`.
 #[derive(Clone)]
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub db: DbPool,
+    pub sessions: Sessions,
     pub library: Arc<LibraryService>,
     pub monitor: Arc<SourceMonitor>,
     pub search: Arc<SearchService>,

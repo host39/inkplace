@@ -1,8 +1,9 @@
 import { readFile as readDisk } from "node:fs/promises";
 import { afterEach, beforeAll, beforeEach, expect, rstest, test } from "@rstest/core";
 import wasm, { Vault } from "@wasm/vault";
+import { refusal } from "@web/api/client";
 import { addFile, listFiles, listFolder, readFile, saveFile } from "@web/encryption/files";
-import { encryptPlainFiles } from "@web/encryption/switch";
+import { encryptPlainFiles, turnOffEncryption } from "@web/encryption/switch";
 
 type Stored = { id: string; revision: number; kid: string; sealed: string; contentId: string };
 
@@ -11,6 +12,9 @@ const memory = rstest.hoisted(() => ({ isSettled: false, arrived: [] as string[]
 
 rstest.mock("@web/encryption/vault", () => ({
   requireKey: () => key.current,
+  endVault: async () => {
+    throw refusal("No.", "VAULT_IN_USE");
+  },
   getVault: () => ({ lock: "open" }),
   setWaiting: () => undefined,
   checkVault: async () => undefined,
@@ -36,6 +40,23 @@ function refuse(status: number, code: string): Response {
   return Response.json({ error: "No.", code }, { status });
 }
 
+async function restore(id: string, path: string, body: RequestInit["body"]): Promise<Response> {
+  plain.set(path, await new Response(body).text());
+  files.delete(id);
+  const entry = { sourceId: "my-files", path, name: path, isFolder: false, size: 1 };
+  return answer({ ...entry, isReachable: true, canWrite: true });
+}
+
+function findPlain(path: string): Response {
+  const content = plain.get(path);
+  return content === undefined ? refuse(404, "ENTITY_NOT_FOUND") : new Response(content);
+}
+
+function find(id: string): Response {
+  const content = contents.get(files.get(id)?.contentId ?? "");
+  return new Response(content?.slice());
+}
+
 async function serve(url: URL, request: RequestInit): Promise<Response> {
   const [, , route, id = "", part] = url.pathname.split("/");
   const { method = "GET", body } = request;
@@ -50,8 +71,7 @@ async function serve(url: URL, request: RequestInit): Promise<Response> {
     return answer({ documents, sources: [] });
   }
   if (route === "sources") {
-    const content = plain.get(url.searchParams.get("path") ?? "");
-    return content === undefined ? refuse(404, "ENTITY_NOT_FOUND") : new Response(content);
+    return findPlain(url.searchParams.get("path") ?? "");
   }
   if (route === "encrypted-content") {
     const contentId = crypto.randomUUID();
@@ -59,8 +79,10 @@ async function serve(url: URL, request: RequestInit): Promise<Response> {
     return answer({ contentId }, 201);
   }
   if (part === "content") {
-    const content = contents.get(files.get(id)?.contentId ?? "");
-    return new Response(content?.slice());
+    return find(id);
+  }
+  if (part === "restore") {
+    return restore(id, url.searchParams.get("path") ?? "", body);
   }
   if (method === "PUT") {
     const { revision = 0, replaces, ...sealed } = JSON.parse(String(body));
@@ -194,4 +216,17 @@ test("a file that the server makes up later tells it nothing and is named", asyn
   expect(requests.filter((request) => /[0-9a-f-]{36}\/content/.test(request))).toEqual([]);
   expect((await listFiles()).files).toHaveLength(2);
   expect(memory.arrived).toEqual(["Taxes (2).docx"]);
+});
+
+test("files are encrypted again when the server refuses to turn encryption off", async () => {
+  await addFile("Plan.docx", new Blob(["plan"]));
+  await expect(turnOffEncryption()).rejects.toMatchObject({ code: "VAULT_IN_USE" });
+  expect([...plain]).toEqual([["Plan.docx", "plan"]]);
+  expect(files.size).toBe(0);
+
+  expect(await encryptPlainFiles()).toBe(true);
+  expect(plain.size).toBe(0);
+  const [file] = (await listFiles()).files;
+  expect(file?.path).toBe("Plan.docx");
+  expect(memory.arrived).toEqual([]);
 });

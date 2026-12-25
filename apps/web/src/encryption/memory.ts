@@ -6,7 +6,7 @@ import { z } from "zod";
 const memorySchema = z.object({
   /** The lowest epoch that a vault can have by now. A key checked it here. */
   epoch: z.number().default(0),
-  /** Somebody with the key turned encryption off, so that no vault is an answer to believe. */
+  /** The person turned encryption off here, or said that it is off. Then no vault is an answer. */
   isOff: z.boolean().default(false),
   /** The id of the key that once had encrypted everything. Plain files are not leftovers then. */
   settled: z.string().optional(),
@@ -23,8 +23,4 @@ export function readMemory(username: string): Memory {
 
 export function writeMemory(username: string, memory: Partial<Memory>): void {
   localStorage.setItem(keyOf(username), JSON.stringify(memory));
-}
-
-export function clearMemory(username: string): void {
-  localStorage.removeItem(keyOf(username));
 }

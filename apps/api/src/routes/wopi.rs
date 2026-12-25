@@ -423,7 +423,7 @@ mod tests {
         let lock = [("x-wopi-override", "LOCK"), (LOCK, "L")];
         editor.send(Method::POST, "", &lock, "").await;
         editor.send(Method::GET, "/contents", &[], "").await;
-        let huge: &'static str = "a".repeat(2000).leak();
+        let huge: &'static str = "a".repeat(5 * 1024 * 1024).leak();
         let put = [("x-wopi-override", "PUT"), (LOCK, "L")];
         let refused = editor.send(Method::POST, "/contents", &put, huge).await;
         assert_eq!(refused.status, StatusCode::PAYLOAD_TOO_LARGE);

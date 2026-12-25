@@ -1,3 +1,5 @@
+use std::time::SystemTime;
+
 use async_trait::async_trait;
 use uuid::Uuid;
 
@@ -11,16 +13,12 @@ pub struct Caller {
     pub is_admin: bool,
 }
 
-/// An account as background work and the editor see it, without a session.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Account {
-    pub caller: Caller,
-    /// `false` for a disabled account.
-    pub is_active: bool,
-}
-
 /// Looks people up outside their own requests.
 #[async_trait]
 pub trait Accounts: Send + Sync {
-    async fn find(&self, user_id: Uuid) -> DomainResult<Option<Account>>;
+    async fn find(&self, user_id: Uuid) -> DomainResult<Option<Caller>>;
+
+    /// The person, while what they were given at `given_at` still counts. A new password and a
+    /// disabled account end it.
+    async fn admit(&self, user_id: Uuid, given_at: SystemTime) -> DomainResult<Option<Caller>>;
 }

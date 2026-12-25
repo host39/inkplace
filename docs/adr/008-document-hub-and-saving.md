@@ -40,7 +40,7 @@ Inkspace Storage of an encrypted account are saved by the browser instead ([ADR-
 ### The WOPI Endpoints
 
 - They listen on a **port of their own** (`WOPI_PORT`), which only the editor needs to reach. Nothing on the public port answers under `/wopi`.
-- A token opens one document for one person for 10 hours. Only its hash is stored. Requests must also carry the signature (proof) of the editor when its discovery document has keys. A key that cannot be read stops editing instead of turning this check off.
+- A token opens one document for one person for 10 hours. It ends earlier with a new password and when the account is disabled. Only its hash is stored. Requests must also carry the signature (proof) of the editor when its discovery document has keys. A key that cannot be read stops editing instead of turning this check off.
 - A file that several people open from a folder of the server is one document in the editor, so they work on it together. Inkspace Storage and connected accounts are always one person's.
 - Signing out does not end an open editor window, because its last save arrives after the window closed. Disabling the account does. An account on another server stays connected until its documents are closed and saved.
 

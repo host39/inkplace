@@ -354,7 +354,7 @@ impl EditService {
 
     async fn tend(&self, id: Uuid) -> DomainResult<()> {
         let (_turn, mut edit) = self.take(id).await?;
-        let Some(account) = self.accounts.find(edit.user_id).await? else {
+        let Some(person) = self.accounts.find(edit.user_id).await? else {
             return Ok(());
         };
         let before = edit.clone();
@@ -365,15 +365,15 @@ impl EditService {
             )
         };
         if edit.unsaved.as_ref().is_some_and(retry) {
-            self.deliver(&account.caller, &mut edit).await?;
+            self.deliver(&person, &mut edit).await?;
         }
         if edit.is_idle(IDLE_TIME) {
             match &edit.unsaved {
-                None => self.close(&account.caller, &mut edit).await,
+                None => self.close(&person, &mut edit).await,
                 Some(unsaved)
                     if unsaved.reason == UnsavedReason::Unavailable
                         && unsaved.since + PATIENCE > SystemTime::now() => {}
-                Some(_) => self.keep_copy(&account.caller, &mut edit).await?,
+                Some(_) => self.keep_copy(&person, &mut edit).await?,
             }
         }
         if edit != before {
@@ -423,10 +423,9 @@ impl EditService {
         else {
             return Ok(None);
         };
-        let account = self.accounts.find(grant.user_id).await?;
-        Ok(account
-            .filter(|account| account.is_active)
-            .map(|account| (account.caller, grant)))
+        let given_at = grant.expires_at - GRANT_TIME;
+        let person = self.accounts.admit(grant.user_id, given_at).await?;
+        Ok(person.map(|person| (person, grant)))
     }
 }
 

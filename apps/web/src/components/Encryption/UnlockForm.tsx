@@ -2,14 +2,20 @@ import Button from "@web/components/Button/Button";
 import { Field } from "@web/components/Form/Field";
 import { Notice } from "@web/components/Notice/Notice";
 import { hasSecurityKeys, unlockWithSecurityKey } from "@web/encryption/securityKeys";
-import { settleDoubt, unlock, unlockWithPassword, useVault } from "@web/encryption/vault";
+import { getVault, settleDoubt, unlock, unlockWithPassword, useVault } from "@web/encryption/vault";
 import { useAction } from "@web/hooks/useAction";
 import { useSession } from "@web/session/context";
 import { type FC, useState } from "react";
 
 /** The server took something back that this browser knew better. */
-const Doubt: FC<{ doubt?: string }> = ({ doubt }) => {
+const Doubt: FC<{ onOff?: () => void }> = ({ onOff }) => {
+  const { doubt, header } = useVault();
   const { isRunning, error, run } = useAction();
+  const settle = async () => {
+    if ((await run(settleDoubt)) && getVault().lock === "off") {
+      onOff?.();
+    }
+  };
   return (
     <div className="flex flex-col gap-3">
       <Notice tone="error">{doubt}</Notice>
@@ -17,13 +23,9 @@ const Doubt: FC<{ doubt?: string }> = ({ doubt }) => {
         Continue only if you turned encryption off on another device, or if the administrator
         restored a backup. Otherwise somebody may be trying to read your files.
       </p>
+      {!header && <p>If you continue, the server can read what you store in Inkspace Storage.</p>}
       {error && <Notice tone="error">{error}</Notice>}
-      <Button
-        variant="danger"
-        className="self-start"
-        disabled={isRunning}
-        onClick={() => run(settleDoubt)}
-      >
+      <Button variant="danger" className="self-start" disabled={isRunning} onClick={settle}>
         I Know Why, Continue
       </Button>
     </div>
@@ -32,7 +34,7 @@ const Doubt: FC<{ doubt?: string }> = ({ doubt }) => {
 
 /** Every way to unlock Inkspace Storage that the account has. */
 export const UnlockForm: FC<{ onUnlocked?: () => void }> = ({ onUnlocked }) => {
-  const { lock, header, doubt } = useVault();
+  const { lock, header } = useVault();
   const { user } = useSession();
   const [usesRecoveryKey, setUsesRecoveryKey] = useState(false);
   const [secret, setSecret] = useState("");
@@ -46,7 +48,7 @@ export const UnlockForm: FC<{ onUnlocked?: () => void }> = ({ onUnlocked }) => {
   };
 
   if (lock === "doubtful") {
-    return <Doubt doubt={doubt} />;
+    return <Doubt onOff={onUnlocked} />;
   }
   return (
     <form

@@ -23,7 +23,7 @@ use inkspace_security::AesCipher;
 use inkspace_storage::{DiskSpool, LocalStore};
 use inkspace_text::OfficeText;
 use rsauth::base64url::encode;
-use rsauth::testing::{FakeOpaque, Fakes};
+use rsauth::testing::{FakeOpaque, Fakes, SERVER};
 use rsauth::{AuthConfig, RsAuth, Signups};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -40,7 +40,7 @@ use crate::{AppDependencies, Apps, create_apps};
 const SETUP_TOKEN: &str = "a-long-enough-setup-token";
 const PASSWORD: &str = "correct horse battery";
 const SECRET_KEY: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-const MAX_FILE_SIZE: u64 = 1024;
+const MAX_FILE_SIZE: u64 = 4 * 1024 * 1024;
 
 /// Local config whose database is unreachable (port 1), so readiness reports `down`.
 pub fn config() -> AppConfig {
@@ -86,6 +86,7 @@ pub async fn app() -> Router {
 /// Nextcloud server.
 async fn build(config: AppConfig, disk: &std::path::Path, cloud: Arc<FakeCloud>) -> Apps {
     let auth_config = AuthConfig::builder()
+        .public_url(SERVER)
         .setup_token(SETUP_TOKEN)
         .opaque_setup(Fakes::SETUP)
         .registration(Signups::Open)

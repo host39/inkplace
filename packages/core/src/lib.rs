@@ -41,7 +41,7 @@ pub use crate::domains::search::{
     Hit, Passage, Passages, SearchQuery, SearchResults, SearchService, Snippet, TextReader,
 };
 // Ports (interfaces implemented by adapters in other crates)
-pub use crate::ports::accounts::{Account, Accounts, Caller};
+pub use crate::ports::accounts::{Accounts, Caller};
 pub use crate::ports::encryption::Encryption;
 pub use crate::ports::logger::LogLevel;
 pub use crate::ports::secret_cipher::SecretCipher;

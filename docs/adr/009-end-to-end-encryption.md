@@ -30,7 +30,7 @@ Keys, formats and the checks on both sides come from RSAuth ([vault](https://git
 - The sign-in password, a recovery key and security keys each unlock the vault. The password never reaches the server ([OPAQUE](https://github.com/atb00ker/rsauth/blob/main/docs/adr/011-opaque-password-authentication.md)).
 - The recovery key is shown once, and the person confirms it before anything is encrypted. It can be replaced but not removed. **Without the password, the recovery key and a security key, the files are lost.** Nobody can reset that.
 - The unlocked key stays in the memory of the open tabs of a browser, which hand it to each other. Reloading the only tab locks it.
-- Each browser remembers how far the vault of a username has come, also after signing out. When the server later shows an older vault or none, Inkspace stops sending and asks the person. Encryption ends without a question only with a proof that somebody with the key made.
+- Each browser remembers how far the vault of a username has come, also after signing out. When the server later shows an older vault or none, Inkspace stops sending and asks the person. Encryption ends without a question only in the browser where the person turns it off. A signed statement that the key ended is not enough, because a server can refuse one, keep it, hide the vault later and show the statement. So every other browser asks once after encryption was turned off. Until the person answers, it sends nothing and keeps the key, and it goes on by itself when the vault is back.
 - A session has to belong to the username that the person signed in with. Otherwise a server could answer as an account that is not encrypted, and get its files plain.
 
 ### Files
@@ -46,7 +46,7 @@ Every file moves on its own and always exists in at least one form, so an interr
 
 - **On.** The browser reads each plain file, seals it and stores it. The server then deletes the plain one. A file that a window still edits waits and is named until it is encrypted.
 - **Conflict copies.** A save of the document server that arrives late can still become a plain copy in Inkspace Storage ([ADR-008](./008-document-hub-and-saving.md#saving)), because losing it would be worse. The next open window with the key encrypts it. Once everything was encrypted, a plain file can also be one that somebody with the server made up. Inkspace then names it to the person, never replaces a file with it and does not compare it with the encrypted ones, which would tell the server whether its guess was right.
-- **Off.** Files become plain again, and the vault is deleted last. This is refused while there is a file that the key does not open.
+- **Off.** Files become plain again, and the vault is deleted last. This is refused while there is a file that the key does not open. The browser asks the server whether it would delete the vault before it signs the end of the key. When the server refuses, the account stays encrypted, and the browser encrypts the files again.
 
 ## Consequences
 
@@ -91,3 +91,9 @@ Reviewed on 2026-12-22 against a server that lies. `apps/web/tests/encryption` p
 | Low | With a made-up plain file, the server could test whether there is an encrypted file with that name and content |
 | Low | After encryption was turned off, the server could bring the earlier vault back |
 | Low | The server could confirm a change or the end of the vault and keep the earlier one |
+
+Found on 2026-12-25, and fixed:
+
+| Severity | Finding |
+| --- | --- |
+| Medium | The server could refuse the end of encryption, keep the signed statement, and later hide the vault and show the statement. The browser then stored files plain without a question |

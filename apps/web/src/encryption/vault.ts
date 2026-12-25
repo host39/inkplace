@@ -8,6 +8,7 @@ import { describeError, refusal } from "@web/api/client";
 import { type PasswordKeys, signIn, signOut } from "@web/api/routes/accounts";
 import {
   changeVault,
+  checkDeleteVault,
   createVault,
   deleteVault,
   fetchEncryption,
@@ -15,14 +16,14 @@ import {
   fetchRetiredKeys,
   fetchVault,
 } from "@web/api/routes/encryption";
-import { clearMemory, readMemory, writeMemory } from "@web/encryption/memory";
+import { readMemory, writeMemory } from "@web/encryption/memory";
 import { attempt, loadModule } from "@web/encryption/module";
 import { announce, askForKey, listen } from "@web/encryption/tabs";
 import { log } from "@web/logging";
 import { useSyncExternalStore } from "react";
 
 export type Vault = {
-  /** `doubtful` when the server says something that it cannot prove. Then nothing is sent. */
+  /** `doubtful` when only the person can know whether the server is right. Then nothing is sent. */
   lock: "off" | "locked" | "open" | "doubtful";
   /** `false` when this server does not offer encryption. */
   isAvailable: boolean;
@@ -30,6 +31,8 @@ export type Vault = {
   editorUrl?: string;
   header?: VaultResponse;
   doubt?: string;
+  /** With a signed end of the key: the lowest epoch that a vault can have after it. */
+  epochAfterEnd?: number;
   /** Files that an open editor still holds, so they are not encrypted yet. */
   waiting: string[];
   /** Files that came unencrypted although everything was encrypted. */
@@ -83,7 +86,7 @@ function checkSame(mine: Account): void {
 }
 
 export function requireKey(): VaultKey {
-  if (!account?.key) {
+  if (!account?.key || vault.lock === "doubtful") {
     throw refusal("Your files are locked. Unlock them first.", "LOCKED");
   }
   return account.key;
@@ -141,9 +144,9 @@ export async function checkVault(): Promise<void> {
   const header = await fetchVault();
   checkSame(mine);
   const memory = readMemory(mine.username);
-  const seen = header || !memory.isOff ? memory.epoch : 0;
-  // With a key, only its proof ends encryption.
-  if (!header && !seen && !mine.key) {
+  // Once there was a key here, only the person ends encryption: with it, or by saying so.
+  if (!header && (memory.isOff || !(memory.epoch || mine.key))) {
+    setKey(mine, undefined);
     publish({ lock: "off", header, doubt: undefined, waiting: [] });
     return;
   }
@@ -154,30 +157,46 @@ export async function checkVault(): Promise<void> {
   try {
     const lock = attempt(() =>
       mine.key
-        ? mine.key.standing(seen, text, JSON.stringify(retired))
-        : module.standingWithoutKey(seen, text)
-    ) as Vault["lock"];
-    if (lock === "open" && header) {
-      writeMemory(mine.username, { epoch: header.epoch, settled: memory.settled });
-    } else if (lock === "off") {
+        ? mine.key.standing(memory.epoch, text, JSON.stringify(retired))
+        : module.standingWithoutKey(memory.epoch, text)
+    ) as Vault["lock"] | "ended";
+    if (lock === "ended") {
       const end = retired.find(({ kid }) => kid === mine.key?.kid);
-      const epoch = Math.max(memory.epoch, (end?.epoch ?? 0) + 1);
-      writeMemory(mine.username, { epoch, isOff: true });
+      publish({
+        lock: "doubtful",
+        header,
+        doubt: "The server says that encryption was turned off.",
+        epochAfterEnd: end && end.epoch + 1,
+      });
+      return;
     }
-    if (lock !== "open") {
+    if (lock === "open" && header) {
+      noteEpoch(mine, header);
+    } else {
       setKey(mine, undefined);
     }
     publish({ lock, header, doubt: undefined });
   } catch (error) {
-    setKey(mine, undefined);
-    publish({ lock: "doubtful", header, doubt: describeError(error) });
+    // The key stays. When the server comes back to its senses, nobody has to unlock again.
+    publish({ lock: "doubtful", header, doubt: describeError(error), epochAfterEnd: undefined });
   }
 }
 
-/** Believes the server from here on, because the person knows why its answer changed. */
+/** Remembers a vault that a key has checked. */
+function noteEpoch({ username }: Account, { epoch }: VaultResponse): void {
+  writeMemory(username, { epoch, settled: readMemory(username).settled });
+}
+
+/**
+ * Believes the server from here on, because the person knows why its answer changed. After an end
+ * no file is left to decrypt: the server cannot delete a vault that still has files.
+ */
 export async function settleDoubt(): Promise<void> {
-  clearMemory(currentAccount().username);
-  await checkVault();
+  const mine = currentAccount();
+  const { header, epochAfterEnd } = vault;
+  writeMemory(mine.username, header ? {} : { epoch: epochAfterEnd, isOff: true });
+  setKey(mine, undefined);
+  await checkEverywhere();
 }
 
 export async function unlock(kind: UnlockKind, secret: string): Promise<void> {
@@ -193,6 +212,7 @@ async function openKey(kind: UnlockKind, secret: string): Promise<void> {
     const text = JSON.stringify(header);
     const key = attempt(() => Key.unlock(text, kind, secret, readMemory(mine.username).epoch));
     setKey(mine, key);
+    noteEpoch(mine, header);
   }
   await checkVault();
 }
@@ -315,12 +335,17 @@ export async function updateVault(write: (key: VaultKey, header: string) => stri
 
 /** Deletes the vault, once no file needs it. */
 export async function endVault(): Promise<void> {
-  const { username } = currentAccount();
+  const mine = currentAccount();
+  const { username } = mine;
+  // A signed end stays valid, so a server that refuses does not get one.
+  await checkDeleteVault();
   const header = JSON.stringify(await fetchVault());
   const body = JSON.parse(attempt(() => requireKey().disable(header)));
   await deleteVault(body);
   const { epoch } = readMemory(username);
   writeMemory(username, { epoch: Math.max(epoch, body.epoch + 1), isOff: true });
+  checkSame(mine);
+  setKey(mine, undefined);
   await checkEverywhere();
 }
 
