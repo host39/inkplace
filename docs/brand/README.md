@@ -67,3 +67,7 @@ IBM Plex Sans for the interface and Source Serif 4 inside documents. The wordmar
 - In text, write "Inkspace" with a capital I.
 - Use the files as they are: no stretching, rotating, outlines, shadows or gradients.
 - On dark backgrounds use the on-dark icon and the `-white` lockup and wordmark.
+
+## Trademark
+
+The Inkspace™ name and logo are trademarks of this project. The repository's license does not cover them or the image files in this folder, and nobody may use them for another project. See [TRADEMARKS.md](../../TRADEMARKS.md).
